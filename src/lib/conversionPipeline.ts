@@ -249,12 +249,63 @@ export async function runConversionBatch(
       ? [coverPageItem, ...includedPages.filter((p) => p.id !== coverPageItem.id)]
       : includedPages;
 
+    const isXtcSource = doc.type === 'xtc' || doc.type === 'xtch';
+    const useLosslessXtcToEpub =
+      isXtcSource &&
+      settings.outputFormats.epub &&
+      !settings.outputFormats.xtc &&
+      settings.preserveXtcLossless;
+
     const xtcPages: XtcEncodedPage[] = [];
     const epubPages: EpubPageAsset[] = [];
 
     for (let pIdx = 0; pIdx < orderedPages.length; pIdx++) {
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const page = orderedPages[pIdx];
+
+      if (useLosslessXtcToEpub && doc.handle) {
+        const rawCanvas = await doc.handle.renderPage(page.sourceIndex, 0, 0);
+        const exactCanvas = rotateCanvas(rawCanvas, page.extraRotation);
+        const imageBytes = await canvasToImageBytes(exactCanvas, 'png', 1.0);
+
+        epubPages.push({
+          filename: `page-${epubPages.length + 1}`,
+          imageBytes,
+          width: exactCanvas.width,
+          height: exactCanvas.height,
+          label: page.label,
+        });
+
+        const overallPercent = Math.min(
+          99,
+          Math.round(
+            ((docIdx + (pIdx + 1) / Math.max(1, orderedPages.length)) /
+              activeDocs.length) *
+              100
+          )
+        );
+
+        onProgress({
+          docIndex: docIdx,
+          docTotal: activeDocs.length,
+          docTitle: doc.title,
+          pageIndex: pIdx + 1,
+          pageTotal: orderedPages.length,
+          sliceIndex: 1,
+          sliceTotal: 1,
+          overallPercent,
+          stageLabel: `Lossless PNG copy · ${page.label}`,
+          previewDataUrl: settings.showLivePreview
+            ? exactCanvas.toDataURL('image/png')
+            : undefined,
+          previewWidth: exactCanvas.width,
+          previewHeight: exactCanvas.height,
+          previewLabel: `${exactCanvas.width}×${exactCanvas.height} px · Lossless 1:1`,
+        });
+
+        await yieldToBrowser();
+        continue;
+      }
 
       const { preparedCanvas, slices } = await prepareSourcePageAndSlices(
         doc,
@@ -276,9 +327,13 @@ export async function runConversionBatch(
         }
 
         if (settings.outputFormats.epub) {
+          const epubFmt =
+            isXtcSource && settings.preserveXtcLossless
+              ? 'png'
+              : settings.epubImageFormat;
           const imageBytes = await canvasToImageBytes(
             rendered.previewCanvas,
-            settings.epubImageFormat,
+            epubFmt,
             settings.epubJpegQuality
           );
           epubPages.push({
@@ -324,8 +379,9 @@ export async function runConversionBatch(
     }
 
     const baseName = sanitizeFilename(doc.title);
-    const dimTag =
-      settings.orientation === 'portrait'
+    const dimTag = useLosslessXtcToEpub
+      ? `Lossless ${epubPages[0]?.width ?? 0}x${epubPages[0]?.height ?? 0}`
+      : settings.orientation === 'portrait'
         ? `${deviceInfo.portraitWidth}x${deviceInfo.portraitHeight}`
         : settings.landscapeRotation === 'none'
           ? `${deviceInfo.landscapeWidth}x${deviceInfo.landscapeHeight}`
@@ -390,15 +446,21 @@ export async function runConversionBatch(
         publisher: doc.publisher || 'Ereader Studio',
         language: doc.language || 'en',
         readDirection: settings.readingDirection,
-        orientation: settings.orientation,
-        imageFormat: settings.epubImageFormat,
+        orientation: useLosslessXtcToEpub
+          ? (epubPages[0]?.width ?? 0) > (epubPages[0]?.height ?? 0)
+            ? 'landscape'
+            : 'portrait'
+          : settings.orientation,
+        imageFormat: useLosslessXtcToEpub ? 'png' : settings.epubImageFormat,
       });
       const blob = new Blob([new Uint8Array(epubBytes)], {
         type: 'application/epub+zip',
       });
       artifacts.push({
         id: `${doc.id}-epub`,
-        filename: `${baseName} [${shortDeviceTag} ${dimTag}].epub`,
+        filename: useLosslessXtcToEpub
+          ? `${baseName} [${dimTag}].epub`
+          : `${baseName} [${shortDeviceTag} ${dimTag}].epub`,
         format: 'epub',
         blob,
         sizeBytes: blob.size,

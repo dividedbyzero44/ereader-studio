@@ -160,4 +160,5 @@ export const DEFAULT_SETTINGS: ConversionSettings = {
 
   showLivePreview: true,
   pdfRenderScale: 2.5,
+  preserveXtcLossless: true,
 };

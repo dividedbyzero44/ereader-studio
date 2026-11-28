@@ -68,6 +68,7 @@ export interface ConversionSettings {
 
   showLivePreview: boolean;
   pdfRenderScale: number;
+  preserveXtcLossless: boolean;
 }
 
 export type PageRotation = 0 | 90 | 180 | 270;
@@ -96,7 +97,7 @@ export interface LoadedDocumentHandle {
 export interface QueuedDocument {
   id: string;
   file: File;
-  type: 'pdf' | 'cbz';
+  type: 'pdf' | 'cbz' | 'xtc' | 'xtch';
   title: string;
   author: string;
   publisher: string;

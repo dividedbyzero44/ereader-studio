@@ -1,6 +1,9 @@
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
+import { buildFixedLayoutEpub } from '../epubEncoder';
 import {
   buildXtcContainer,
+  decodeXtcPage,
   decodeXtgPage,
   decodeXthPage,
   encodeXtgPage,
@@ -124,5 +127,66 @@ describe('xtcEncoder', () => {
     expect(parsed1.magic).toBe(XTC_MAGIC);
     expect(parsed1.bitDepth).toBe('1bit');
     expect(parsed1.readDirection).toBe('ltr');
+  });
+
+  it('auto-detects XTG/XTH via decodeXtcPage, handles hasMetadata=0, and preserves pixels into EPUB', async () => {
+    const w = 684;
+    const h = 1216;
+    const gray = new Uint8Array(w * h);
+    const palette = [0, 85, 170, 255];
+    for (let i = 0; i < gray.length; i++) {
+      gray[i] = palette[i % 4];
+    }
+
+    const encoded2 = encodeXthPage(gray, w, h);
+    const decoded2 = decodeXtcPage(encoded2.blob);
+    expect(decoded2.bitDepth).toBe('2bit');
+    expectBytesEqual(decoded2.gray, gray);
+
+    const encoded1 = encodeXtgPage(new Uint8Array(w * h).fill(255), w, h);
+    const decoded1 = decodeXtcPage(encoded1.blob);
+    expect(decoded1.bitDepth).toBe('1bit');
+    expect(decoded1.gray[0]).toBe(255);
+
+    // Test container with hasMetadata = 0
+    const container = buildXtcContainer(
+      [encoded2],
+      { title: 'Lossless Test', author: 'Author' },
+      '2bit',
+      'rtl'
+    );
+    const noMetaCopy = new Uint8Array(container);
+    const view = new DataView(noMetaCopy.buffer);
+    view.setUint8(0x09, 0);
+    view.setBigUint64(0x10, 0n, true);
+    const parsedNoMeta = parseXtcContainer(noMetaCopy);
+    expect(parsedNoMeta.metadata.title).toBe('');
+    expect(parsedNoMeta.pages).toHaveLength(1);
+
+    // Round-trip decoded page into Fixed-Layout EPUB preserving exact dimensions
+    const roundDecoded = decodeXtcPage(parsedNoMeta.pages[0].blob);
+    const epubBytes = await buildFixedLayoutEpub(
+      [
+        {
+          filename: 'page-1',
+          imageBytes: roundDecoded.gray,
+          width: roundDecoded.width,
+          height: roundDecoded.height,
+          label: 'Page 1',
+        },
+      ],
+      {
+        title: 'Lossless EPUB',
+        author: 'Author',
+        readDirection: parsedNoMeta.readDirection,
+        orientation: 'portrait',
+        imageFormat: 'png',
+      }
+    );
+    const zip = await JSZip.loadAsync(epubBytes);
+    const opf = await zip.file('OEBPS/content.opf')?.async('string');
+    const page1 = await zip.file('OEBPS/pages/page-0001.xhtml')?.async('string');
+    expect(opf).toContain('page-progression-direction="rtl"');
+    expect(page1).toContain('content="width=684, height=1216"');
   });
 });

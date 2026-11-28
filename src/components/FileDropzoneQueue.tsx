@@ -54,7 +54,7 @@ export function FileDropzoneQueue({
           ref={inputRef}
           type="file"
           multiple
-          accept=".pdf,.cbz,.zip"
+          accept=".pdf,.cbz,.zip,.xtc,.xtch"
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length) {
@@ -67,10 +67,10 @@ export function FileDropzoneQueue({
           <Upload className="h-6 w-6" />
         </div>
         <h3 className="text-sm font-bold text-[#1A1A18]">
-          Drop PDF or CBZ comic files here, or click to browse
+          Drop PDF, CBZ, or XTC / XTCH files here, or click to browse
         </h3>
         <p className="mt-1 text-xs text-[#5A5852]">
-          100% private client-side processing — your manga & documents never leave your browser. Batch queue supported.
+          Convert PDF & CBZ to EPUB / XTC / XTCH, or convert XTC / XTCH back to lossless pixel-identical EPUB. Batch queue supported.
         </p>
       </div>
 

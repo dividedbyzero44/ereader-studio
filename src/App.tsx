@@ -63,12 +63,19 @@ export default function App() {
     const files = Array.from(fileList);
     for (const file of files) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const isPdf = file.name.toLowerCase().endsWith('.pdf');
+      const lower = file.name.toLowerCase();
+      const docType: QueuedDocument['type'] = lower.endsWith('.pdf')
+        ? 'pdf'
+        : lower.endsWith('.xtch')
+          ? 'xtch'
+          : lower.endsWith('.xtc')
+            ? 'xtc'
+            : 'cbz';
       const placeholder: QueuedDocument = {
         id,
         file,
-        type: isPdf ? 'pdf' : 'cbz',
-        title: file.name.replace(/\.(pdf|cbz|zip)$/i, ''),
+        type: docType,
+        title: file.name.replace(/\.(pdf|cbz|zip|xtc|xtch)$/i, ''),
         author: '',
         publisher: 'Ereader Studio',
         language: 'en-US',
@@ -80,6 +87,17 @@ export default function App() {
       setDocuments((prev) => [...prev, placeholder]);
       setActiveDocId((cur) => cur ?? id);
 
+      if (docType === 'xtc' || docType === 'xtch') {
+        setSettings((prev) =>
+          prev.outputFormats.epub
+            ? prev
+            : {
+                ...prev,
+                outputFormats: { epub: true, xtc: false },
+              }
+        );
+      }
+
       try {
         const loaded = await loadDocumentFile(file);
         setDocuments((prev) =>
@@ -90,6 +108,8 @@ export default function App() {
                   type: loaded.type,
                   title: loaded.title,
                   author: loaded.author,
+                  publisher: loaded.publisher || doc.publisher,
+                  language: loaded.language || doc.language,
                   pageCount: loaded.pages.length,
                   pages: loaded.pages,
                   handle: loaded.handle,
@@ -156,12 +176,23 @@ export default function App() {
       d.pages.some((p) => p.included)
   );
 
+  const hasXtcInput = documents.some(
+    (d) => d.type === 'xtc' || d.type === 'xtch'
+  );
+
   const estimatedOutputPages = useMemo(() => {
     return readyDocs.reduce((total, doc) => {
+      const isLosslessXtc =
+        (doc.type === 'xtc' || doc.type === 'xtch') &&
+        settings.outputFormats.epub &&
+        !settings.outputFormats.xtc &&
+        settings.preserveXtcLossless;
+
       return (
         total +
         doc.pages.reduce((docSum, page) => {
           if (!page.included) return docSum;
+          if (isLosslessXtc) return docSum + 1;
           return (
             docSum +
             getPreviewSplitOverlays(
@@ -224,7 +255,7 @@ export default function App() {
                 Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
-                PDF & CBZ → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
+                PDF, CBZ & XTC → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
                 <strong className="text-[#1A1A18]">{device.preset.name}</strong>
               </p>
             </div>
@@ -248,6 +279,7 @@ export default function App() {
               isConverting={isConverting}
               estimatedOutputPages={estimatedOutputPages}
               readyDocCount={readyDocs.length}
+              hasXtcInput={hasXtcInput}
             />
           </div>
 

@@ -48,6 +48,40 @@ export function LiveComparePreview({
       setLoading(true);
       setError(null);
       try {
+        const isLosslessXtc =
+          (document.type === 'xtc' || document.type === 'xtch') &&
+          settings.outputFormats.epub &&
+          !settings.outputFormats.xtc &&
+          settings.preserveXtcLossless;
+
+        if (isLosslessXtc && document.handle) {
+          const rawCanvas = await document.handle.renderPage(page.sourceIndex, 0, 0);
+          if (cancelled) return;
+          let exactCanvas = rawCanvas;
+          if (page.extraRotation !== 0) {
+            const swap = page.extraRotation === 90 || page.extraRotation === 270;
+            exactCanvas = window.document.createElement('canvas');
+            exactCanvas.width = swap ? rawCanvas.height : rawCanvas.width;
+            exactCanvas.height = swap ? rawCanvas.width : rawCanvas.height;
+            const rCtx = exactCanvas.getContext('2d');
+            if (rCtx) {
+              rCtx.translate(exactCanvas.width / 2, exactCanvas.height / 2);
+              rCtx.rotate((page.extraRotation * Math.PI) / 180);
+              rCtx.drawImage(rawCanvas, -rawCanvas.width / 2, -rawCanvas.height / 2);
+            }
+          }
+          const url = exactCanvas.toDataURL('image/png');
+          setPreviewState({
+            originalUrl: url,
+            processedUrl: url,
+            width: exactCanvas.width,
+            height: exactCanvas.height,
+            sliceCount: 1,
+            sliceLabels: ['Lossless 1:1 PNG'],
+          });
+          return;
+        }
+
         const { preparedCanvas, slices } = await prepareSourcePageAndSlices(
           document,
           page,

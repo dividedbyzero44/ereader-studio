@@ -320,7 +320,30 @@ export function buildXtcContainer(
 }
 
 /**
- * Parses an .xtc / .xtch container buffer for validation and round-trip testing.
+ * Decodes either an XTG (1-bit) or XTH (2-bit) page blob automatically by magic bytes.
+ */
+export function decodeXtcPage(blob: Uint8Array): {
+  width: number;
+  height: number;
+  gray: Uint8Array;
+  bitDepth: OutputBitDepth;
+} {
+  if (blob.byteLength < 22) {
+    throw new Error('Truncated XTC page blob (< 22 bytes)');
+  }
+  const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
+  const magic = view.getUint32(0x00, true);
+  if (magic === XTG_MAGIC) {
+    return { ...decodeXtgPage(blob), bitDepth: '1bit' };
+  }
+  if (magic === XTH_MAGIC) {
+    return { ...decodeXthPage(blob), bitDepth: '2bit' };
+  }
+  throw new Error(`Unsupported XTC page magic: 0x${magic.toString(16)}`);
+}
+
+/**
+ * Parses an .xtc / .xtch container buffer for validation, inspection, and lossless conversion.
  */
 export function parseXtcContainer(buffer: Uint8Array): {
   magic: number;
@@ -330,6 +353,9 @@ export function parseXtcContainer(buffer: Uint8Array): {
   metadata: XtcMetadata;
   pages: Array<{ offset: number; size: number; width: number; height: number; blob: Uint8Array }>;
 } {
+  if (buffer.byteLength < 56) {
+    throw new Error('Invalid XTC/XTCH file: smaller than 56-byte header.');
+  }
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   const magic = view.getUint32(0x00, true);
   if (magic !== XTC_MAGIC && magic !== XTCH_MAGIC) {
@@ -338,17 +364,31 @@ export function parseXtcContainer(buffer: Uint8Array): {
 
   const pageCount = view.getUint16(0x06, true);
   const readDirByte = view.getUint8(0x08);
+  const hasMetadata = view.getUint8(0x09) !== 0;
   const metadataOffset = Number(view.getBigUint64(0x10, true));
   const pageTableOffset = Number(view.getBigUint64(0x18, true));
 
-  const metadata: XtcMetadata = {
-    title: readFixedUtf8(buffer, metadataOffset + 0x00, 128),
-    author: readFixedUtf8(buffer, metadataOffset + 0x80, 64),
-    publisher: readFixedUtf8(buffer, metadataOffset + 0xc0, 32),
-    language: readFixedUtf8(buffer, metadataOffset + 0xe0, 16),
-    createTime: view.getUint32(metadataOffset + 0xf0, true),
-    coverPage: view.getUint16(metadataOffset + 0xf4, true),
-  };
+  const metadata: XtcMetadata =
+    hasMetadata && metadataOffset > 0 && metadataOffset + 256 <= buffer.byteLength
+      ? {
+          title: readFixedUtf8(buffer, metadataOffset + 0x00, 128),
+          author: readFixedUtf8(buffer, metadataOffset + 0x80, 64),
+          publisher: readFixedUtf8(buffer, metadataOffset + 0xc0, 32),
+          language: readFixedUtf8(buffer, metadataOffset + 0xe0, 16),
+          createTime: view.getUint32(metadataOffset + 0xf0, true),
+          coverPage: view.getUint16(metadataOffset + 0xf4, true),
+        }
+      : {
+          title: '',
+          author: '',
+          publisher: '',
+          language: 'en-US',
+          coverPage: 0xffff,
+        };
+
+  if (pageTableOffset + pageCount * 16 > buffer.byteLength) {
+    throw new Error('Invalid XTC/XTCH file: page index table exceeds file bounds.');
+  }
 
   const pages = [];
   for (let i = 0; i < pageCount; i++) {
@@ -357,6 +397,9 @@ export function parseXtcContainer(buffer: Uint8Array): {
     const size = view.getUint32(entryOff + 0x08, true);
     const width = view.getUint16(entryOff + 0x0c, true);
     const height = view.getUint16(entryOff + 0x0e, true);
+    if (offset + size > buffer.byteLength) {
+      throw new Error(`Invalid XTC/XTCH page ${i + 1}: payload exceeds file bounds.`);
+    }
     pages.push({
       offset,
       size,

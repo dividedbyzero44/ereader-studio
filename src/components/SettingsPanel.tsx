@@ -25,6 +25,7 @@ interface SettingsPanelProps {
   isConverting: boolean;
   estimatedOutputPages: number;
   readyDocCount: number;
+  hasXtcInput: boolean;
 }
 
 const DITHER_OPTIONS: Array<{
@@ -51,6 +52,7 @@ export function SettingsPanel({
   isConverting,
   estimatedOutputPages,
   readyDocCount,
+  hasXtcInput,
 }: SettingsPanelProps) {
   const device = resolveDeviceDimensions(settings);
   const frame = getTargetFrameDimensions(settings, false);
@@ -207,6 +209,29 @@ export function SettingsPanel({
                 />
               </label>
             )}
+          </div>
+        )}
+
+        {hasXtcInput && settings.outputFormats.epub && !settings.outputFormats.xtc && (
+          <div className="mt-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs">
+            <label className="flex cursor-pointer items-start justify-between gap-2">
+              <div>
+                <div className="font-bold text-emerald-950">
+                  Preserve Original XTC Pixels (Lossless PNG)
+                </div>
+                <div className="mt-0.5 text-[11px] leading-snug text-emerald-800">
+                  Exports bit-for-bit identical PNG pages at native XTC resolution without re-dithering or scaling. Uncheck to re-fit for the Target Device above.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.preserveXtcLossless}
+                onChange={(e) =>
+                  onChange({ preserveXtcLossless: e.target.checked })
+                }
+                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-emerald-700"
+              />
+            </label>
           </div>
         )}
 

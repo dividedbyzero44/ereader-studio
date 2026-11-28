@@ -2,13 +2,15 @@ import JSZip from 'jszip';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { LoadedDocumentHandle, PageItem } from '../types/converter';
+import { grayToRgba } from './imageProcessing';
+import { decodeXtcPage, parseXtcContainer } from './xtcEncoder';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 
 function stripExtension(name: string): string {
-  return name.replace(/\.(pdf|cbz|zip)$/i, '');
+  return name.replace(/\.(pdf|cbz|zip|xtc|xtch)$/i, '');
 }
 
 function makeThumbCanvas(
@@ -33,9 +35,11 @@ function makeThumbCanvas(
 }
 
 export interface LoadedDocumentResult {
-  type: 'pdf' | 'cbz';
+  type: 'pdf' | 'cbz' | 'xtc' | 'xtch';
   title: string;
   author: string;
+  publisher?: string;
+  language?: string;
   pages: PageItem[];
   handle: LoadedDocumentHandle;
 }
@@ -51,7 +55,12 @@ export async function loadDocumentFile(
   if (lower.endsWith('.cbz') || lower.endsWith('.zip')) {
     return loadCbzFile(file, onThumbProgress);
   }
-  throw new Error(`Unsupported file type "${file.name}". Please upload a .pdf or .cbz file.`);
+  if (lower.endsWith('.xtc') || lower.endsWith('.xtch')) {
+    return loadXtcFile(file, onThumbProgress);
+  }
+  throw new Error(
+    `Unsupported file type "${file.name}". Please upload a .pdf, .cbz, .xtc, or .xtch file.`
+  );
 }
 
 async function loadPdfFile(
@@ -279,6 +288,82 @@ async function loadCbzFile(
     type: 'cbz',
     title: stripExtension(file.name),
     author: '',
+    pages,
+    handle,
+  };
+}
+
+function grayCanvasFromDecoded(
+  gray: Uint8Array,
+  width: number,
+  height: number
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to create 2D canvas context');
+  const rgba = grayToRgba(gray);
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  return canvas;
+}
+
+async function loadXtcFile(
+  file: File,
+  onThumbProgress?: (done: number, total: number) => void
+): Promise<LoadedDocumentResult> {
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const parsed = parseXtcContainer(buffer);
+
+  if (parsed.pageCount === 0) {
+    throw new Error(`No pages found inside "${file.name}".`);
+  }
+
+  const coverIdx =
+    parsed.metadata.coverPage !== undefined &&
+    parsed.metadata.coverPage < parsed.pageCount
+      ? parsed.metadata.coverPage
+      : 0;
+
+  const pages: PageItem[] = [];
+  for (let i = 0; i < parsed.pageCount; i++) {
+    const entry = parsed.pages[i];
+    const decoded = decodeXtcPage(entry.blob);
+    const fullCanvas = grayCanvasFromDecoded(decoded.gray, decoded.width, decoded.height);
+    const thumbnailUrl = makeThumbCanvas(fullCanvas, decoded.width, decoded.height, 320);
+
+    pages.push({
+      id: `${file.name}-${i}-${crypto.randomUUID ? crypto.randomUUID() : i}`,
+      sourceIndex: i,
+      label: `Page ${i + 1}`,
+      width: decoded.width,
+      height: decoded.height,
+      included: true,
+      isCover: i === coverIdx,
+      extraRotation: 0,
+      thumbnailUrl,
+    });
+    onThumbProgress?.(i + 1, parsed.pageCount);
+  }
+
+  const handle: LoadedDocumentHandle = {
+    async renderPage(sourceIndex: number) {
+      const entry = parsed.pages[sourceIndex];
+      if (!entry) throw new Error(`Missing XTC page index ${sourceIndex}`);
+      const decoded = decodeXtcPage(entry.blob);
+      return grayCanvasFromDecoded(decoded.gray, decoded.width, decoded.height);
+    },
+    dispose() {
+      // Container buffer is released when handle is discarded
+    },
+  };
+
+  return {
+    type: parsed.bitDepth === '2bit' ? 'xtch' : 'xtc',
+    title: parsed.metadata.title?.trim() || stripExtension(file.name),
+    author: parsed.metadata.author?.trim() || '',
+    publisher: parsed.metadata.publisher?.trim() || undefined,
+    language: parsed.metadata.language?.trim() || undefined,
     pages,
     handle,
   };

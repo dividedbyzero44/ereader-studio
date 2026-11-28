@@ -26,7 +26,8 @@ Selecting **Target Device** is Step 1 in the studio. Every converted page is fit
 - **Target Device Selector First**:
   - Presets for **Metalio E-Ink 4 Plus** (`684×1216`), **Xteink X4** (`480×800`), **Xteink X3** (`528×792`), **Boox Palma** (`824×1648`), **Kindle Paperwhite** (`1236×1648`), **Kobo Clara / Libra** (`1072×1448`), plus **Custom Display** dimensions.
 - **Input & Output Formats**:
-  - **Inputs**: `.pdf`, `.cbz` / `.zip` comic archives (supports multi-file batch queue & metadata editing).
+  - **Inputs**: `.pdf`, `.cbz` / `.zip` comic archives, and `.xtc` / `.xtch` containers (supports multi-file batch queue & metadata editing).
+  - **Lossless XTC / XTCH → EPUB**: Upload any `.xtc` or `.xtch` file and convert it directly to Fixed-Layout `.epub` with **100% identical pixel quality** (lossless PNG pages at native resolution, no re-dithering or scaling)—or uncheck **Preserve Original XTC Pixels** to re-fit it for another e-reader screen.
   - **Outputs**:
     - `.xtch` — 2-bit 4-level grayscale Xteink/CrossPoint container (`XTH` column-major bit planes).
     - `.xtc` — 1-bit monochrome container (`XTG` row-major bitmap).
