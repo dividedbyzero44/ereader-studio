@@ -1,6 +1,6 @@
 # Ereader Studio — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
 
-> **Use it now in your browser (no download required):** **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**
+> **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**
 
 An all-in-one, 100% client-side web studio for converting **PDF** and **CBZ** manga, comics, and documents into **Fixed-Layout `.epub`**, **1-bit `.xtc`**, and **2-bit 4-level grayscale `.xtch`** files—built with **target-device-first** hardware presets for **Metalio E-Ink 4 Plus** (`ED047TC2_1216`), Xteink X3/X4, Boox Palma, Kindle, and Kobo readers.
 
