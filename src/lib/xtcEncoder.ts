@@ -290,7 +290,7 @@ export function buildXtcContainer(
   // 2. 256-byte XtcMetadata
   writeFixedUtf8(buffer, metadataOffset + 0x00, 128, metadata.title || 'Untitled');
   writeFixedUtf8(buffer, metadataOffset + 0x80, 64, metadata.author || 'Unknown');
-  writeFixedUtf8(buffer, metadataOffset + 0xc0, 32, metadata.publisher || 'Ereader converter');
+  writeFixedUtf8(buffer, metadataOffset + 0xc0, 32, metadata.publisher || 'Ereader Studio');
   writeFixedUtf8(buffer, metadataOffset + 0xe0, 16, metadata.language || 'en-US');
   const unixNow = metadata.createTime ?? Math.floor(Date.now() / 1000);
   view.setUint32(metadataOffset + 0xf0, unixNow >>> 0, true);

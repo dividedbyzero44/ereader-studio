@@ -1,8 +1,8 @@
-# Ereader converter — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
+# Ereader Studio — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
 
-> **Use it now in your browser (no download required):** **[https://dividedbyzero44.github.io/metalio-converter-studio/](https://dividedbyzero44.github.io/metalio-converter-studio/)**
+> **Use it now in your browser (no download required):** **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**
 
-A 100% client-side web application for converting **PDF** and **CBZ** manga, comics, and documents into **Fixed-Layout `.epub`**, **1-bit `.xtc`**, and **2-bit 4-level grayscale `.xtch`** files—built with **target-device-first** hardware presets tailored specifically for the **Metalio E-Ink 4 Plus** (`ED047TC2_1216`) as well as Xteink X3/X4, Boox Palma, Kindle, and Kobo readers.
+An all-in-one, 100% client-side web studio for converting **PDF** and **CBZ** manga, comics, and documents into **Fixed-Layout `.epub`**, **1-bit `.xtc`**, and **2-bit 4-level grayscale `.xtch`** files—built with **target-device-first** hardware presets for **Metalio E-Ink 4 Plus** (`ED047TC2_1216`), Xteink X3/X4, Boox Palma, Kindle, and Kobo readers.
 
 Everything runs directly inside your browser (PDF.js + JSZip + HTML5 Canvas)—no files are uploaded to any server.
 
@@ -89,7 +89,7 @@ npm run deploy
 
 ## GitHub Pages Deployment
 
-The live web app is published directly from the `gh-pages` branch at **[https://dividedbyzero44.github.io/metalio-converter-studio/](https://dividedbyzero44.github.io/metalio-converter-studio/)**.
+The live web app is published directly from the `gh-pages` branch at **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**.
 
 To redeploy after making changes:
 ```bash

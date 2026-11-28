@@ -37,7 +37,7 @@ try {
   runGit(['config', 'user.name', userName], distDir);
   runGit(['config', 'user.email', userEmail], distDir);
   runGit(['add', '-A'], distDir);
-  runGit(['commit', '-m', 'chore: deploy Ereader converter to GitHub Pages'], distDir);
+  runGit(['commit', '-m', 'chore: deploy Ereader Studio to GitHub Pages'], distDir);
   execFileSync('git', ['push', '-f', originUrl, 'gh-pages'], {
     cwd: distDir,
     env: gitEnv,

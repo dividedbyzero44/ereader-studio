@@ -1,9 +1,9 @@
 {
-  "name": "eink-comic-studio",
+  "name": "ereader-studio",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Client-side PDF & CBZ to EPUB, XTC & XTCH comic converter tailored for Metalio E-Ink 4 Plus and pocket e-readers",
+  "description": "Ereader Studio — Client-side PDF & CBZ to EPUB, XTC & XTCH comic converter for E-Ink readers",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

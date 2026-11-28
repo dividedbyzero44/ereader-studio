@@ -70,7 +70,7 @@ export default function App() {
         type: isPdf ? 'pdf' : 'cbz',
         title: file.name.replace(/\.(pdf|cbz|zip)$/i, ''),
         author: '',
-        publisher: 'Ereader converter',
+        publisher: 'Ereader Studio',
         language: 'en-US',
         pageCount: 0,
         pages: [],
@@ -221,7 +221,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-base font-extrabold tracking-tight text-[#1A1A18]">
-                Ereader converter
+                Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
                 PDF & CBZ → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}

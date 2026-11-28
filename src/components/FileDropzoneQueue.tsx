@@ -182,7 +182,7 @@ export function FileDropzoneQueue({
                   <span className="mb-1 block font-medium text-[#5A5852]">Publisher</span>
                   <input
                     type="text"
-                    placeholder="Ereader converter"
+                    placeholder="Ereader Studio"
                     value={activeDoc.publisher}
                     onChange={(e) =>
                       onUpdateDocMeta(activeDoc.id, { publisher: e.target.value })

@@ -1,4 +1,4 @@
-name: Deploy Ereader converter to GitHub Pages
+name: Deploy Ereader Studio to GitHub Pages
 
 on:
   push:
