@@ -54,7 +54,7 @@ export function FileDropzoneQueue({
           ref={inputRef}
           type="file"
           multiple
-          accept=".pdf,.cbz,.zip,.xtc,.xtch"
+          accept=".pdf,.cbz,.zip,.epub,.xtc,.xtch"
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length) {
@@ -67,10 +67,10 @@ export function FileDropzoneQueue({
           <Upload className="h-6 w-6" />
         </div>
         <h3 className="text-sm font-bold text-[#1A1A18]">
-          Drop PDF, CBZ, or XTC / XTCH files here, or click to browse
+          Drop PDF, CBZ, EPUB, or XTC / XTCH files here, or click to browse
         </h3>
         <p className="mt-1 text-xs text-[#5A5852]">
-          Convert PDF & CBZ to EPUB / XTC / XTCH, or convert XTC / XTCH back to lossless pixel-identical EPUB. Batch queue supported.
+          Convert PDF & CBZ to EPUB / XTC / XTCH, edit EPUB → EPUB (comic or reflowable), or convert XTC / XTCH to lossless EPUB.
         </p>
       </div>
 
@@ -112,7 +112,11 @@ export function FileDropzoneQueue({
                         {doc.title}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A5852]">
-                        <span className="uppercase">{doc.type}</span>
+                        <span className="uppercase">
+                          {doc.type === 'epub'
+                            ? `EPUB (${doc.epubKind === 'reflowable' ? 'Text' : 'Comic'})`
+                            : doc.type}
+                        </span>
                         <span>·</span>
                         <span>
                           {(doc.file.size / (1024 * 1024)).toFixed(2)} MB

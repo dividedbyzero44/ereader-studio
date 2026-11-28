@@ -209,6 +209,24 @@ export function SettingsPanel({
                 />
               </label>
             )}
+            <label className="mt-2.5 flex cursor-pointer items-start justify-between gap-2 border-t border-[#E3DFD6] pt-2 text-[11px]">
+              <div>
+                <div className="font-semibold text-[#1A1A18]">
+                  Apply E-Ink Dithering & Tone
+                </div>
+                <div className="text-[10px] leading-snug text-[#5A5852]">
+                  Turn off for EPUB → EPUB to keep smooth original colors while still cropping, splitting & fitting.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.epubApplyDithering}
+                onChange={(e) =>
+                  onChange({ epubApplyDithering: e.target.checked })
+                }
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#C84B31]"
+              />
+            </label>
           </div>
         )}
 

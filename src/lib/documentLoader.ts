@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { LoadedDocumentHandle, PageItem } from '../types/converter';
+import { parseEpubArchive } from './epubParser';
 import { grayToRgba } from './imageProcessing';
 import { decodeXtcPage, parseXtcContainer } from './xtcEncoder';
 
@@ -10,7 +11,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 const IMAGE_EXT_REGEX = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 
 function stripExtension(name: string): string {
-  return name.replace(/\.(pdf|cbz|zip|xtc|xtch)$/i, '');
+  return name.replace(/\.(pdf|cbz|zip|epub|xtc|xtch)$/i, '');
 }
 
 function makeThumbCanvas(
@@ -35,7 +36,9 @@ function makeThumbCanvas(
 }
 
 export interface LoadedDocumentResult {
-  type: 'pdf' | 'cbz' | 'xtc' | 'xtch';
+  type: 'pdf' | 'cbz' | 'xtc' | 'xtch' | 'epub';
+  epubKind?: 'comic' | 'reflowable';
+  sourceBytes?: Uint8Array;
   title: string;
   author: string;
   publisher?: string;
@@ -55,11 +58,14 @@ export async function loadDocumentFile(
   if (lower.endsWith('.cbz') || lower.endsWith('.zip')) {
     return loadCbzFile(file, onThumbProgress);
   }
+  if (lower.endsWith('.epub')) {
+    return loadEpubFile(file, onThumbProgress);
+  }
   if (lower.endsWith('.xtc') || lower.endsWith('.xtch')) {
     return loadXtcFile(file, onThumbProgress);
   }
   throw new Error(
-    `Unsupported file type "${file.name}". Please upload a .pdf, .cbz, .xtc, or .xtch file.`
+    `Unsupported file type "${file.name}". Please upload a .pdf, .cbz, .epub, .xtc, or .xtch file.`
   );
 }
 
@@ -364,6 +370,200 @@ async function loadXtcFile(
     author: parsed.metadata.author?.trim() || '',
     publisher: parsed.metadata.publisher?.trim() || undefined,
     language: parsed.metadata.language?.trim() || undefined,
+    pages,
+    handle,
+  };
+}
+
+function makeChapterCardCanvas(
+  chapterIndex: number,
+  chapterTitle: string,
+  bookTitle: string,
+  width = 342,
+  height = 608
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  ctx.fillStyle = '#FAF9F6';
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = '#E3DFD6';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, width - 24, height - 24);
+
+  ctx.fillStyle = '#C84B31';
+  ctx.fillRect(28, 36, 96, 24);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 12px ui-monospace, monospace';
+  ctx.fillText(`CH ${String(chapterIndex).padStart(2, '0')}`, 38, 52);
+
+  ctx.fillStyle = '#5A5852';
+  ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText('REFLOWABLE TEXT CHAPTER', 28, 86);
+
+  ctx.fillStyle = '#1A1A18';
+  ctx.font = 'bold 20px ui-sans-serif, system-ui, sans-serif';
+  const words = chapterTitle.split(/\s+/);
+  let line = '';
+  let y = 140;
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > width - 56) {
+      ctx.fillText(line, 28, y);
+      line = word;
+      y += 28;
+      if (y > height - 90) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line && y <= height - 90) ctx.fillText(line, 28, y);
+
+  ctx.fillStyle = '#5A5852';
+  ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText(bookTitle.slice(0, 36), 28, height - 34);
+  return canvas;
+}
+
+async function loadEpubFile(
+  file: File,
+  onThumbProgress?: (done: number, total: number) => void
+): Promise<LoadedDocumentResult> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const parsed = await parseEpubArchive(bytes);
+  const title = parsed.title?.trim() || stripExtension(file.name);
+
+  if (parsed.kind === 'comic') {
+    const zip = await JSZip.loadAsync(bytes);
+    const total = parsed.imagePages.length;
+    const pages: PageItem[] = [];
+
+    for (let i = 0; i < total; i++) {
+      const item = parsed.imagePages[i];
+      const zipObj = zip.file(item.zipPath);
+      if (!zipObj) continue;
+      const imgData = await zipObj.async('uint8array');
+      const blob = new Blob([new Uint8Array(imgData)], {
+        type: getImageMimeFromName(item.zipPath),
+      });
+      const decoded = await decodeImageFromBlob(blob);
+
+      pages.push({
+        id: `${file.name}-${i}-${crypto.randomUUID ? crypto.randomUUID() : i}`,
+        sourceIndex: i,
+        label: item.label,
+        width: decoded.width,
+        height: decoded.height,
+        included: true,
+        isCover: item.isCover,
+        extraRotation: 0,
+        thumbnailUrl: decoded.thumbUrl,
+      });
+      onThumbProgress?.(i + 1, total);
+    }
+
+    if (pages.length === 0) {
+      throw new Error(`No readable image pages found inside "${file.name}".`);
+    }
+
+    const handle: LoadedDocumentHandle = {
+      async renderPage(sourceIndex: number) {
+        const item = parsed.imagePages[sourceIndex];
+        if (!item) throw new Error(`Missing EPUB page index ${sourceIndex}`);
+        const zipObj = zip.file(item.zipPath);
+        if (!zipObj) throw new Error(`Missing EPUB image "${item.zipPath}"`);
+        const imgData = await zipObj.async('uint8array');
+        const blob = new Blob([new Uint8Array(imgData)], {
+          type: getImageMimeFromName(item.zipPath),
+        });
+        const url = URL.createObjectURL(blob);
+        try {
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error(`Failed to decode "${item.zipPath}"`));
+            el.src = url;
+          });
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Failed to create 2D canvas context');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          return canvas;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      },
+      dispose() {
+        // Released on removal
+      },
+    };
+
+    return {
+      type: 'epub',
+      epubKind: 'comic',
+      title,
+      author: parsed.author,
+      publisher: parsed.publisher || undefined,
+      language: parsed.language || undefined,
+      pages,
+      handle,
+    };
+  }
+
+  // Reflowable Text EPUB
+  const total = parsed.chapters.length;
+  if (total === 0) {
+    throw new Error(`No chapters or images found inside "${file.name}".`);
+  }
+
+  const pages: PageItem[] = parsed.chapters.map((ch, i) => {
+    const card = makeChapterCardCanvas(i + 1, ch.label, title);
+    onThumbProgress?.(i + 1, total);
+    return {
+      id: `${file.name}-ch-${i}-${crypto.randomUUID ? crypto.randomUUID() : i}`,
+      sourceIndex: i,
+      label: ch.label,
+      width: card.width,
+      height: card.height,
+      included: true,
+      isCover: i === 0,
+      extraRotation: 0,
+      thumbnailUrl: card.toDataURL('image/png'),
+      epubChapterIdref: ch.idref,
+    };
+  });
+
+  const handle: LoadedDocumentHandle = {
+    async renderPage(sourceIndex: number) {
+      const ch = parsed.chapters[sourceIndex];
+      return makeChapterCardCanvas(
+        sourceIndex + 1,
+        ch?.label || `Chapter ${sourceIndex + 1}`,
+        title,
+        684,
+        1216
+      );
+    },
+    dispose() {
+      // Released on removal
+    },
+  };
+
+  return {
+    type: 'epub',
+    epubKind: 'reflowable',
+    sourceBytes: bytes,
+    title,
+    author: parsed.author,
+    publisher: parsed.publisher || undefined,
+    language: parsed.language || undefined,
     pages,
     handle,
   };

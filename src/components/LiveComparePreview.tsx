@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { resolveDeviceDimensions } from '../constants/devices';
 import {
   prepareSourcePageAndSlices,
+  renderFittedSliceCanvas,
   renderProcessedSlice,
 } from '../lib/conversionPipeline';
 import type { ConversionSettings, PageItem, QueuedDocument } from '../types/converter';
@@ -91,7 +92,24 @@ export function LiveComparePreview({
 
         const safeIdx = Math.min(sliceIndex, Math.max(0, slices.length - 1));
         const activeSlice = slices[safeIdx];
-        const rendered = renderProcessedSlice(preparedCanvas, activeSlice, settings);
+        const useSmoothEpub =
+          settings.outputFormats.epub &&
+          !settings.outputFormats.xtc &&
+          !settings.epubApplyDithering;
+        const rendered = useSmoothEpub
+          ? (() => {
+              const canvas = renderFittedSliceCanvas(
+                preparedCanvas,
+                activeSlice,
+                settings
+              );
+              return {
+                width: canvas.width,
+                height: canvas.height,
+                previewCanvas: canvas,
+              };
+            })()
+          : renderProcessedSlice(preparedCanvas, activeSlice, settings);
 
         // Render un-dithered original slice onto identical output dimensions for exact pixel-aligned comparison
         const origCanvas = window.document.createElement('canvas');

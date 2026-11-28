@@ -41,6 +41,7 @@ export interface ConversionSettings {
   xtcBitDepth: OutputBitDepth;
   epubImageFormat: EpubImageFormat;
   epubJpegQuality: number;
+  epubApplyDithering: boolean;
 
   orientation: OrientationMode;
   landscapeRotation: LandscapeRotation;
@@ -83,6 +84,7 @@ export interface PageItem {
   isCover: boolean;
   extraRotation: PageRotation;
   thumbnailUrl: string;
+  epubChapterIdref?: string;
 }
 
 export interface LoadedDocumentHandle {
@@ -97,7 +99,9 @@ export interface LoadedDocumentHandle {
 export interface QueuedDocument {
   id: string;
   file: File;
-  type: 'pdf' | 'cbz' | 'xtc' | 'xtch';
+  type: 'pdf' | 'cbz' | 'xtc' | 'xtch' | 'epub';
+  epubKind?: 'comic' | 'reflowable';
+  sourceBytes?: Uint8Array;
   title: string;
   author: string;
   publisher: string;

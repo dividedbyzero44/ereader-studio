@@ -94,16 +94,18 @@ export default function App() {
       const lower = file.name.toLowerCase();
       const docType: QueuedDocument['type'] = lower.endsWith('.pdf')
         ? 'pdf'
-        : lower.endsWith('.xtch')
-          ? 'xtch'
-          : lower.endsWith('.xtc')
-            ? 'xtc'
-            : 'cbz';
+        : lower.endsWith('.epub')
+          ? 'epub'
+          : lower.endsWith('.xtch')
+            ? 'xtch'
+            : lower.endsWith('.xtc')
+              ? 'xtc'
+              : 'cbz';
       const placeholder: QueuedDocument = {
         id,
         file,
         type: docType,
-        title: file.name.replace(/\.(pdf|cbz|zip|xtc|xtch)$/i, ''),
+        title: file.name.replace(/\.(pdf|cbz|zip|epub|xtc|xtch)$/i, ''),
         author: '',
         publisher: 'Ereader Studio',
         language: 'en-US',
@@ -115,7 +117,7 @@ export default function App() {
       setDocuments((prev) => [...prev, placeholder]);
       setActiveDocId((cur) => cur ?? id);
 
-      if (docType === 'xtc' || docType === 'xtch') {
+      if (docType === 'xtc' || docType === 'xtch' || docType === 'epub') {
         setSettings((prev) =>
           prev.outputFormats.epub
             ? prev
@@ -134,6 +136,8 @@ export default function App() {
               ? {
                   ...doc,
                   type: loaded.type,
+                  epubKind: loaded.epubKind,
+                  sourceBytes: loaded.sourceBytes,
                   title: loaded.title,
                   author: loaded.author,
                   publisher: loaded.publisher || doc.publisher,
@@ -281,7 +285,7 @@ export default function App() {
                 Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
-                E-Ink File Converter & Wallpaper Tool · PDF, CBZ, XTC ↔ EPUB / XTC / XTCH & BMP / PNG
+                E-Ink File Converter & Wallpaper Tool · PDF, CBZ, EPUB, XTC ↔ EPUB / XTC / XTCH & BMP / PNG
               </p>
             </div>
           </div>

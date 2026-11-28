@@ -8,6 +8,7 @@ import type {
   QueuedDocument,
 } from '../types/converter';
 import { buildFixedLayoutEpub, type EpubPageAsset } from './epubEncoder';
+import { repackReflowableEpub } from './epubParser';
 import { detectCropBounds, processImageBuffer } from './imageProcessing';
 import { computePageSlices, type SlicePlan } from './pageSplitter';
 import {
@@ -68,20 +69,13 @@ function cropCanvas(
 }
 
 /**
- * Renders a single SlicePlan onto a canvas matching exact device outputWidth x outputHeight,
- * applies tone adjustments / sharpen / dithering, and returns both gray bytes and preview canvas.
+ * Fits a SlicePlan onto exact device outputWidth x outputHeight without dithering or tone quantization.
  */
-export function renderProcessedSlice(
+export function renderFittedSliceCanvas(
   croppedCanvas: HTMLCanvasElement,
   slice: SlicePlan,
   settings: ConversionSettings
-): {
-  gray: Uint8Array;
-  width: number;
-  height: number;
-  previewCanvas: HTMLCanvasElement;
-} {
-  // 1. Fit sourceRect into logicalWidth x logicalHeight
+): HTMLCanvasElement {
   const logicalCanvas = document.createElement('canvas');
   logicalCanvas.width = slice.logicalWidth;
   logicalCanvas.height = slice.logicalHeight;
@@ -112,11 +106,26 @@ export function renderProcessedSlice(
 
   lCtx.drawImage(croppedCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
 
-  // 2. Apply optional 90° CW / CCW framebuffer rotation (e.g., 1216x684 -> 684x1216 for Metalio)
-  const finalCanvas =
-    slice.postRotation !== 0
-      ? rotateCanvas(logicalCanvas, slice.postRotation)
-      : logicalCanvas;
+  return slice.postRotation !== 0
+    ? rotateCanvas(logicalCanvas, slice.postRotation)
+    : logicalCanvas;
+}
+
+/**
+ * Renders a single SlicePlan onto a canvas matching exact device outputWidth x outputHeight,
+ * applies tone adjustments / sharpen / dithering, and returns both gray bytes and preview canvas.
+ */
+export function renderProcessedSlice(
+  croppedCanvas: HTMLCanvasElement,
+  slice: SlicePlan,
+  settings: ConversionSettings
+): {
+  gray: Uint8Array;
+  width: number;
+  height: number;
+  previewCanvas: HTMLCanvasElement;
+} {
+  const finalCanvas = renderFittedSliceCanvas(croppedCanvas, slice, settings);
 
   const width = finalCanvas.width;
   const height = finalCanvas.height;
@@ -243,6 +252,53 @@ export async function runConversionBatch(
     const includedPages = doc.pages.filter((p) => p.included);
     if (includedPages.length === 0) continue;
 
+    // Reflowable Text EPUB -> EPUB editing (metadata, reading direction, chapter order/selection)
+    if (doc.type === 'epub' && doc.epubKind === 'reflowable' && doc.sourceBytes) {
+      if (!settings.outputFormats.epub) {
+        throw new Error(
+          `"${doc.title}" is a reflowable text EPUB. Enable .EPUB 3 output to edit and save it.`
+        );
+      }
+
+      onProgress({
+        docIndex: docIdx,
+        docTotal: activeDocs.length,
+        docTitle: doc.title,
+        pageIndex: 1,
+        pageTotal: includedPages.length,
+        sliceIndex: 1,
+        sliceTotal: 1,
+        overallPercent: Math.round(((docIdx + 0.5) / activeDocs.length) * 100),
+        stageLabel: 'Updating reflowable EPUB metadata & chapter spine...',
+      });
+
+      const orderedIdrefs = includedPages
+        .map((p) => p.epubChapterIdref)
+        .filter((id): id is string => Boolean(id));
+
+      const editedBytes = await repackReflowableEpub(doc.sourceBytes, {
+        title: doc.title,
+        author: doc.author || 'Unknown',
+        publisher: doc.publisher || 'Ereader Studio',
+        language: doc.language || 'en',
+        readDirection: settings.readingDirection,
+        orderedIdrefs,
+      });
+      const blob = new Blob([new Uint8Array(editedBytes)], {
+        type: 'application/epub+zip',
+      });
+      artifacts.push({
+        id: `${doc.id}-epub-edited`,
+        filename: `${sanitizeFilename(doc.title)} [Edited].epub`,
+        format: 'epub',
+        blob,
+        sizeBytes: blob.size,
+        pageCount: orderedIdrefs.length,
+        dimensionsLabel: 'Reflowable',
+      });
+      continue;
+    }
+
     // Order cover first if a non-first page is marked as cover, keeping remaining in order
     const coverPageItem = includedPages.find((p) => p.isCover);
     const orderedPages = coverPageItem
@@ -316,9 +372,20 @@ export async function runConversionBatch(
       for (let sIdx = 0; sIdx < slices.length; sIdx++) {
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
         const slice = slices[sIdx];
-        const rendered = renderProcessedSlice(preparedCanvas, slice, settings);
+        const needsDithered =
+          settings.outputFormats.xtc ||
+          (settings.outputFormats.epub && settings.epubApplyDithering);
+        const rendered = needsDithered
+          ? renderProcessedSlice(preparedCanvas, slice, settings)
+          : null;
+        const smoothCanvas =
+          settings.outputFormats.epub && !settings.epubApplyDithering
+            ? renderFittedSliceCanvas(preparedCanvas, slice, settings)
+            : null;
+        const previewSourceCanvas =
+          rendered?.previewCanvas ?? smoothCanvas ?? preparedCanvas;
 
-        if (settings.outputFormats.xtc) {
+        if (settings.outputFormats.xtc && rendered) {
           const encoded =
             settings.xtcBitDepth === '1bit'
               ? encodeXtgPage(rendered.gray, rendered.width, rendered.height)
@@ -331,16 +398,20 @@ export async function runConversionBatch(
             isXtcSource && settings.preserveXtcLossless
               ? 'png'
               : settings.epubImageFormat;
+          const targetCanvas =
+            settings.epubApplyDithering && rendered
+              ? rendered.previewCanvas
+              : (smoothCanvas ?? previewSourceCanvas);
           const imageBytes = await canvasToImageBytes(
-            rendered.previewCanvas,
+            targetCanvas,
             epubFmt,
             settings.epubJpegQuality
           );
           epubPages.push({
             filename: `page-${epubPages.length + 1}`,
             imageBytes,
-            width: rendered.width,
-            height: rendered.height,
+            width: targetCanvas.width,
+            height: targetCanvas.height,
             label:
               slices.length > 1 ? `${page.label} (${slice.label})` : page.label,
           });
@@ -367,11 +438,11 @@ export async function runConversionBatch(
             slices.length > 1 ? ` · Slice ${sIdx + 1}/${slices.length}` : ''
           }`,
           previewDataUrl: settings.showLivePreview
-            ? rendered.previewCanvas.toDataURL('image/png')
+            ? previewSourceCanvas.toDataURL('image/png')
             : undefined,
-          previewWidth: rendered.width,
-          previewHeight: rendered.height,
-          previewLabel: `${rendered.width}×${rendered.height} px · ${slice.label}`,
+          previewWidth: previewSourceCanvas.width,
+          previewHeight: previewSourceCanvas.height,
+          previewLabel: `${previewSourceCanvas.width}×${previewSourceCanvas.height} px · ${slice.label}`,
         });
 
         await yieldToBrowser();

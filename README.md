@@ -2,7 +2,7 @@
 
 > **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**
 
-A browser-based studio for preparing **comics, documents, and wallpapers** for E-Ink e-readers—featuring **File Converter** (`PDF`, `CBZ`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`) and **Wallpaper Tool** (`BMP` / `PNG` with framing, dithering, and live e-ink simulation), with **Light / Dark theme** and **100% client-side processing** so your files never leave your device.
+A browser-based studio for preparing **comics, documents, and wallpapers** for E-Ink e-readers—featuring **File Converter** (`PDF`, `CBZ`, `EPUB`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`) and **Wallpaper Tool** (`BMP` / `PNG` with framing, dithering, and live e-ink simulation), with **Light / Dark theme** and **100% client-side processing** so your files never leave your device.
 
 ---
 
@@ -22,10 +22,11 @@ Every converted file and wallpaper is scaled and formatted 1:1 to the exact pane
 
 ---
 
-## 1. File Converter (`PDF`, `CBZ`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`)
+## 1. File Converter (`PDF`, `CBZ`, `EPUB`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`)
 
 - **Formats**:
   - **PDF & CBZ → `.xtch` / `.xtc` / `.epub`**: Converts comic archives and PDFs into **2-bit 4-level grayscale `.xtch`** (`XTH` bit planes), **1-bit monochrome `.xtc`** (`XTG` bitmaps), or **Fixed-Layout EPUB 3** (`pre-paginated` with PNG/JPEG).
+  - **EPUB → EPUB Editing**: Open existing `.epub` files to edit **Comic EPUBs** (crop, split, rotate, resize to device, reorder/exclude pages, edit metadata, toggle dithering ON/OFF) or **Reflowable Text EPUBs** (edit Title/Author/Publisher/Language, RTL/LTR reading direction, and reorder or exclude chapters while preserving text & formatting), or convert Comic EPUBs directly to `.xtc`/`.xtch`.
   - **Lossless `.xtc` / `.xtch` → `.epub`**: Extracts every page from an existing `.xtc` or `.xtch` container directly as **lossless PNGs** at native resolution with identical pixel quality (or uncheck *Preserve Original XTC Pixels* to re-fit for another screen).
 - **Orientation & Rotation**:
   - **Portrait** or **Landscape** reading mode.

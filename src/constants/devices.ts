@@ -133,6 +133,7 @@ export const DEFAULT_SETTINGS: ConversionSettings = {
   xtcBitDepth: '2bit',
   epubImageFormat: 'png',
   epubJpegQuality: 0.9,
+  epubApplyDithering: true,
 
   orientation: 'portrait',
   landscapeRotation: 'cw90',
