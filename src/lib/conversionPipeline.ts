@@ -350,7 +350,7 @@ export async function runConversionBatch(
         {
           title: doc.title,
           author: doc.author || 'Unknown',
-          publisher: doc.publisher || 'InkPress Studio',
+          publisher: doc.publisher || 'Ereader converter',
           language: doc.language || 'en-US',
           coverPage: coverPageItem ? 0 : 0xffff,
         },
@@ -387,7 +387,7 @@ export async function runConversionBatch(
       const epubBytes = await buildFixedLayoutEpub(epubPages, {
         title: doc.title,
         author: doc.author || 'Unknown',
-        publisher: doc.publisher || 'InkPress Studio',
+        publisher: doc.publisher || 'Ereader converter',
         language: doc.language || 'en',
         readDirection: settings.readingDirection,
         orientation: settings.orientation,

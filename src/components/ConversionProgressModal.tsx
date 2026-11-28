@@ -48,7 +48,7 @@ export function ConversionProgressModal({
       zip.file(art.filename, art.blob);
     }
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    triggerDownload(zipBlob, 'InkPress-Converted-Bundle.zip');
+    triggerDownload(zipBlob, 'Ereader-converter-Bundle.zip');
   };
 
   return (

@@ -86,7 +86,7 @@ img {
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   const title = escapeXml(options.title || 'Untitled Comic');
   const author = escapeXml(options.author || 'Unknown');
-  const publisher = escapeXml(options.publisher || 'InkPress Studio');
+  const publisher = escapeXml(options.publisher || 'Ereader converter');
   const language = escapeXml(options.language || 'en');
   const mediaType = options.imageFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
   const ext = options.imageFormat === 'jpeg' ? 'jpg' : 'png';

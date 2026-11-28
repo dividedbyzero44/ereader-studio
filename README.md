@@ -1,4 +1,4 @@
-# InkPress Studio — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
+# Ereader converter — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
 
 > **Use it now in your browser (no download required):** **[https://dividedbyzero44.github.io/metalio-converter-studio/](https://dividedbyzero44.github.io/metalio-converter-studio/)**
 

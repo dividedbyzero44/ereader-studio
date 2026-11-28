@@ -1,4 +1,4 @@
-import { BookMarked, Eye, FolderOpen, LayoutGrid, ShieldCheck } from 'lucide-react';
+import { BookMarked, Eye, FolderOpen, LayoutGrid } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { ConversionProgressModal } from './components/ConversionProgressModal';
 import { DeviceSelector } from './components/DeviceSelector';
@@ -70,7 +70,7 @@ export default function App() {
         type: isPdf ? 'pdf' : 'cbz',
         title: file.name.replace(/\.(pdf|cbz|zip)$/i, ''),
         author: '',
-        publisher: 'InkPress Studio',
+        publisher: 'Ereader converter',
         language: 'en-US',
         pageCount: 0,
         pages: [],
@@ -221,18 +221,13 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-base font-extrabold tracking-tight text-[#1A1A18]">
-                InkPress Studio
+                Ereader converter
               </h1>
               <p className="text-xs text-[#5A5852]">
                 PDF & CBZ → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
                 <strong className="text-[#1A1A18]">{device.preset.name}</strong>
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-full border border-[#E3DFD6] bg-[#FAF9F6] px-3 py-1 text-xs text-[#5A5852]">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            <span>100% Local Browser Processing</span>
           </div>
         </div>
       </header>

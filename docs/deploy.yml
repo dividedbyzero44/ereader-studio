@@ -1,4 +1,4 @@
-name: Deploy InkPress Studio to GitHub Pages
+name: Deploy Ereader converter to GitHub Pages
 
 on:
   push:
