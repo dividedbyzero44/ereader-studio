@@ -50,6 +50,10 @@ Selecting **Target Device** is Step 1 in the studio. Every converted page is fit
 - **Before / After Inspector & Live Progress Preview**:
   - Draggable split-slider comparing Original vs E-Ink processed output at exact device resolution (`1:1 Pixel` or `Fit Frame`, with optional device bezel).
   - Optional **Live Progress Preview** canvas during batch conversion showing each page/slice as it is encoded.
+- **Wallpaper Converter Tab**:
+  - **Device Presets & Custom Screen Size**: Fits wallpapers 1:1 to Metalio E-Ink 4 Plus (`684×1216`) and other e-readers, with Portrait/Landscape toggle.
+  - **File Type & Framing**: Export as **`.bmp`** (24-bit Standard, 8-bit Grayscale, or 1-bit Mono) or **`.png`**; **Fit**, **Fill**, or **Stretch** modes; custom **Background Colour**; interactive drag-to-pan, scroll-to-zoom, edge **Crop**, and **Turn Left / Right** (`±90°`), plus **Apply Framing to All** for multi-image batch conversion (single download or `.zip` bundle with optional filename prefix).
+  - **Advanced Controls**: **Screen** (Size & Grayscale/Colour), **Align** (3×3 anchor grid inside Image settings), **Tone** (**Keep Original Tone** toggle + Contrast/Brightness/Gamma, 1/2/4/8-bit **Depth**, **Dithering**, **Invert**), **E-Ink Simulation** (preview-only warm paper & matte ink), optional **Sleep-Screen Text Overlay**, and instant live preview after every setting change.
 
 ---
 

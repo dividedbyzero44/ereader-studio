@@ -1,4 +1,11 @@
-import { BookMarked, Eye, FolderOpen, LayoutGrid } from 'lucide-react';
+import {
+  BookMarked,
+  Eye,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
+  LayoutGrid,
+} from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { ConversionProgressModal } from './components/ConversionProgressModal';
 import { DeviceSelector } from './components/DeviceSelector';
@@ -6,6 +13,7 @@ import { FileDropzoneQueue } from './components/FileDropzoneQueue';
 import { LiveComparePreview } from './components/LiveComparePreview';
 import { PageOverview } from './components/PageOverview';
 import { SettingsPanel } from './components/SettingsPanel';
+import { WallpaperConverter } from './components/WallpaperConverter';
 import { DEFAULT_SETTINGS, resolveDeviceDimensions } from './constants/devices';
 import { runConversionBatch } from './lib/conversionPipeline';
 import { loadDocumentFile } from './lib/documentLoader';
@@ -19,9 +27,11 @@ import type {
   QueuedDocument,
 } from './types/converter';
 
+type AppMode = 'files' | 'wallpaper';
 type WorkspaceTab = 'files' | 'overview' | 'preview';
 
 export default function App() {
+  const [appMode, setAppMode] = useState<AppMode>('files');
   const [settings, setSettings] = useState<ConversionSettings>(DEFAULT_SETTINGS);
   const [documents, setDocuments] = useState<QueuedDocument[]>([]);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
@@ -255,15 +265,58 @@ export default function App() {
                 Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
-                PDF, CBZ & XTC → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
-                <strong className="text-[#1A1A18]">{device.preset.name}</strong>
+                {appMode === 'files' ? (
+                  <>
+                    PDF, CBZ & XTC → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
+                    <strong className="text-[#1A1A18]">{device.preset.name}</strong>
+                  </>
+                ) : (
+                  <>
+                    E-Ink Wallpaper & Sleep-Screen Converter · BMP / PNG with Dithering & Live Preview
+                  </>
+                )}
               </p>
             </div>
           </div>
+
+          <nav
+            aria-label="Studio Mode"
+            className="flex items-center gap-1 rounded-xl border border-[#E3DFD6] bg-[#F6F4EF] p-1"
+          >
+            <button
+              type="button"
+              onClick={() => setAppMode('files')}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                appMode === 'files'
+                  ? 'bg-[#1F2937] text-white shadow-xs'
+                  : 'text-[#5A5852] hover:text-[#1A1A18]'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              File Converter
+            </button>
+            <button
+              type="button"
+              onClick={() => setAppMode('wallpaper')}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                appMode === 'wallpaper'
+                  ? 'bg-[#C84B31] text-white shadow-xs'
+                  : 'text-[#5A5852] hover:text-[#1A1A18]'
+              }`}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              Wallpaper Converter
+            </button>
+          </nav>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6">
+        <div className={appMode === 'wallpaper' ? '' : 'hidden'}>
+          <WallpaperConverter />
+        </div>
+
+        <div className={appMode === 'files' ? 'space-y-4' : 'hidden'}>
         {/* Step 1: Target Device First */}
         <DeviceSelector settings={settings} onChange={patchSettings} />
 
@@ -379,6 +432,7 @@ export default function App() {
               />
             )}
           </div>
+        </div>
         </div>
       </main>
 
