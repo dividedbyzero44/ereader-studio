@@ -18,7 +18,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { WallpaperConverter } from './components/WallpaperConverter';
 import { DEFAULT_SETTINGS } from './constants/devices';
 import { runConversionBatch } from './lib/conversionPipeline';
-import { loadDocumentFile } from './lib/documentLoader';
+import { loadDocumentFile, loadRawImageFiles } from './lib/documentLoader';
 import { getPreviewSplitOverlays } from './lib/pageSplitter';
 import type {
   ConversionProgress,
@@ -88,8 +88,78 @@ export default function App() {
   }, [activeDoc, selectedPageId]);
 
   const handleAddFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList);
-    for (const file of files) {
+    const allFiles = Array.from(fileList);
+    const imageExt = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+    const rawImages = allFiles.filter(
+      (f) => imageExt.test(f.name) || f.type.startsWith('image/')
+    );
+    const docFiles = allFiles.filter(
+      (f) => !imageExt.test(f.name) && !f.type.startsWith('image/')
+    );
+
+    if (rawImages.length > 0) {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const placeholder: QueuedDocument = {
+        id,
+        file: rawImages[0],
+        type: 'images',
+        title:
+          rawImages.length === 1
+            ? rawImages[0].name.replace(/\.[^.]+$/, '')
+            : `Comic Images (${rawImages.length} pages)`,
+        author: '',
+        publisher: 'Ereader Studio',
+        language: 'en-US',
+        pageCount: rawImages.length,
+        pages: [],
+        status: 'loading',
+      };
+      setDocuments((prev) => [...prev, placeholder]);
+      setActiveDocId((cur) => cur ?? id);
+      setSettings((prev) =>
+        prev.outputFormats.epub
+          ? prev
+          : { ...prev, outputFormats: { ...prev.outputFormats, epub: true } }
+      );
+
+      try {
+        const loaded = await loadRawImageFiles(rawImages);
+        setDocuments((prev) =>
+          prev.map((doc) =>
+            doc.id === id
+              ? {
+                  ...doc,
+                  type: loaded.type,
+                  title: loaded.title,
+                  author: loaded.author,
+                  pageCount: loaded.pages.length,
+                  pages: loaded.pages,
+                  handle: loaded.handle,
+                  status: 'ready',
+                }
+              : doc
+          )
+        );
+        if (loaded.pages.length > 0) {
+          setSelectedPageId((cur) => cur ?? loaded.pages[0].id);
+        }
+      } catch (err) {
+        setDocuments((prev) =>
+          prev.map((doc) =>
+            doc.id === id
+              ? {
+                  ...doc,
+                  status: 'error',
+                  error:
+                    err instanceof Error ? err.message : 'Failed to load images',
+                }
+              : doc
+          )
+        );
+      }
+    }
+
+    for (const file of docFiles) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const lower = file.name.toLowerCase();
       const docType: QueuedDocument['type'] = lower.endsWith('.pdf')
@@ -100,7 +170,9 @@ export default function App() {
             ? 'xtch'
             : lower.endsWith('.xtc')
               ? 'xtc'
-              : 'cbz';
+              : lower.endsWith('.zip')
+                ? 'zip'
+                : 'cbz';
       const placeholder: QueuedDocument = {
         id,
         file,
@@ -124,6 +196,15 @@ export default function App() {
             : {
                 ...prev,
                 outputFormats: { epub: true, xtc: false },
+              }
+        );
+      } else if (docType === 'zip') {
+        setSettings((prev) =>
+          prev.outputFormats.epub
+            ? prev
+            : {
+                ...prev,
+                outputFormats: { ...prev.outputFormats, epub: true },
               }
         );
       }
@@ -285,7 +366,7 @@ export default function App() {
                 Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
-                E-Ink File Converter & Wallpaper Tool · PDF, CBZ, EPUB, XTC ↔ EPUB / XTC / XTCH & BMP / PNG
+                E-Ink File Converter & Wallpaper Tool · PDF, CBZ, ZIP (PNGs), EPUB, XTC ↔ EPUB / XTC / XTCH & BMP / PNG
               </p>
             </div>
           </div>

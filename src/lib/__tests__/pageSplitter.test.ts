@@ -106,4 +106,22 @@ describe('pageSplitter', () => {
     );
     expect(thirds[2].sourceRect.y + thirds[2].sourceRect.height).toBe(1800);
   });
+
+  it('slices extra-tall webtoon strips into device-proportioned pages when webtoonMode=true', () => {
+    const slices = computePageSlices(
+      800,
+      4000,
+      makeSettings({
+        orientation: 'portrait',
+        webtoonMode: true,
+        splitMode: 'none',
+      }),
+      false
+    );
+    expect(slices.length).toBeGreaterThanOrEqual(3);
+    expect(slices[0].sourceRect.y).toBe(0);
+    expect(slices[slices.length - 1].sourceRect.y + slices[slices.length - 1].sourceRect.height).toBe(4000);
+    expect(slices[0].outputWidth).toBe(684);
+    expect(slices[0].outputHeight).toBe(1216);
+  });
 });

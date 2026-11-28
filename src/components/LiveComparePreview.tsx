@@ -2,6 +2,7 @@ import { Eye, Loader2, MoveHorizontal, Smartphone, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { resolveDeviceDimensions } from '../constants/devices';
 import {
+  getEpubProfileSpec,
   prepareSourcePageAndSlices,
   renderFittedSliceCanvas,
   renderProcessedSlice,
@@ -92,23 +93,30 @@ export function LiveComparePreview({
 
         const safeIdx = Math.min(sliceIndex, Math.max(0, slices.length - 1));
         const activeSlice = slices[safeIdx];
-        const useSmoothEpub =
-          settings.outputFormats.epub &&
-          !settings.outputFormats.xtc &&
-          !settings.epubApplyDithering;
-        const rendered = useSmoothEpub
-          ? (() => {
-              const canvas = renderFittedSliceCanvas(
+        const useEpubPreview =
+          settings.outputFormats.epub && !settings.outputFormats.xtc;
+        const epubSpec = getEpubProfileSpec(settings);
+
+        const rendered = useEpubPreview
+          ? epubSpec.isFullColor
+            ? (() => {
+                const canvas = renderFittedSliceCanvas(
+                  preparedCanvas,
+                  activeSlice,
+                  settings
+                );
+                return {
+                  width: canvas.width,
+                  height: canvas.height,
+                  previewCanvas: canvas,
+                };
+              })()
+            : renderProcessedSlice(
                 preparedCanvas,
                 activeSlice,
-                settings
-              );
-              return {
-                width: canvas.width,
-                height: canvas.height,
-                previewCanvas: canvas,
-              };
-            })()
+                settings,
+                epubSpec.levels
+              )
           : renderProcessedSlice(preparedCanvas, activeSlice, settings);
 
         // Render un-dithered original slice onto identical output dimensions for exact pixel-aligned comparison
@@ -200,8 +208,9 @@ export function LiveComparePreview({
           {previewState && (
             <span className="rounded bg-[#F6F4EF] px-2 py-0.5 font-mono text-[11px] text-[#5A5852]">
               {previewState.width}×{previewState.height} px ·{' '}
-              {settings.xtcBitDepth === '2bit' ? '4-level gray' : '1-bit B&W'} ·{' '}
-              {settings.dithering}
+              {settings.outputFormats.epub && !settings.outputFormats.xtc
+                ? settings.epubComicProfile
+                : `${settings.xtcBitDepth === '2bit' ? '4-level gray' : '1-bit B&W'} · ${settings.dithering}`}
             </span>
           )}
           {loading && (

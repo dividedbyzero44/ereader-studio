@@ -22,11 +22,13 @@ Every converted file and wallpaper is scaled and formatted 1:1 to the exact pane
 
 ---
 
-## 1. File Converter (`PDF`, `CBZ`, `EPUB`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`)
+## 1. File Converter (`PDF`, `CBZ`, `ZIP`, `PNG/JPG`, `EPUB`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`)
 
 - **Formats**:
-  - **PDF & CBZ → `.xtch` / `.xtc` / `.epub`**: Converts comic archives and PDFs into **2-bit 4-level grayscale `.xtch`** (`XTH` bit planes), **1-bit monochrome `.xtc`** (`XTG` bitmaps), or **Fixed-Layout EPUB 3** (`pre-paginated` with PNG/JPEG).
-  - **EPUB → EPUB Editing**: Open existing `.epub` files to edit **Comic EPUBs** (crop, split, rotate, resize to device, reorder/exclude pages, edit metadata, toggle dithering ON/OFF) or **Reflowable Text EPUBs** (edit Title/Author/Publisher/Language, RTL/LTR reading direction, and reorder or exclude chapters while preserving text & formatting), or convert Comic EPUBs directly to `.xtc`/`.xtch`.
+  - **Raw `.zip` (of PNGs) & Multi-PNG → Device-Optimized Comic `.epub`**: Drop a raw `.zip` archive of PNGs (or select multiple raw PNG/JPG files directly) and convert into a KCC-compatible Fixed-Layout Comic `.epub` fitted 1:1 to your target e-reader. Subfolders inside `.zip`/`.cbz` archives are automatically detected as clickable Table of Contents chapters!
+  - **Comic EPUB Profiles**: Pick per book between **E-Ink 16-Gray** (compact 4-bit true-grayscale PNG), **Crisp 4-Gray** (2-bit), **1-bit B&W**, or **Full Color**—reducing file size and speeding up page turns on ESP32 / Metalio E-Ink 4 Plus.
+  - **PDF & CBZ → `.xtch` / `.xtc` / `.epub`**: Converts comic archives and PDFs into **2-bit 4-level grayscale `.xtch`** (`XTH` bit planes), **1-bit monochrome `.xtc`** (`XTG` bitmaps), or **Fixed-Layout EPUB 3**.
+  - **EPUB → EPUB Editing**: Open existing `.epub` files to edit **Comic EPUBs** (crop, split, rotate, resize to device, reorder/exclude pages, edit metadata, toggle profile) or **Reflowable Text EPUBs** (edit Title/Author/Publisher/Language, RTL/LTR reading direction, and reorder or exclude chapters while preserving text & formatting), or convert Comic EPUBs directly to `.xtc`/`.xtch`.
   - **Lossless `.xtc` / `.xtch` → `.epub`**: Extracts every page from an existing `.xtc` or `.xtch` container directly as **lossless PNGs** at native resolution with identical pixel quality (or uncheck *Preserve Original XTC Pixels* to re-fit for another screen).
 - **Orientation & Rotation**:
   - **Portrait** or **Landscape** reading mode.
@@ -35,9 +37,10 @@ Every converted file and wallpaper is scaled and formatted 1:1 to the exact pane
 - **Page Splitting**:
   - **No Split**, **Split in Half**, and **Overlapping Thirds** (`0%–30%` overlap so speech bubbles aren't cut).
   - **Split Wide Pages** auto-detects 2-page spreads and orders them by reading direction.
+  - **Webtoon / Long-Strip Mode** automatically slices extra-tall PNG strips into clean device-height comic pages.
 - **Image Enhancement & Dithering**:
   - **5 Dithering Algorithms**: `Atkinson`, `Floyd-Steinberg`, `Sierra Lite`, `Ordered (Bayer 4×4)`, and `None`.
-  - **Contrast**, **Gamma**, **Brightness**, **Line Sharpen (Unsharp Mask)**, **Auto White-Margin Crop**, and **Invert (Dark Mode)**.
+  - **Auto-Levels** (cleans off-white scanned paper & deepens blacks), **Contrast**, **Gamma**, **Brightness**, **Line Sharpen (Unsharp Mask)**, **Auto White-Margin Crop**, and **Invert (Dark Mode)**.
 - **Interactive Workspace**:
   - **Page Overview**: Toggle **Portrait View / Landscape View**, inspect live dashed split lines & slice numbers, filter by range (`1-10, 15`), rotate `+90°`, set cover, and drag-and-drop reorder.
   - **Before / After Inspector**: Interactive split-slider comparing Original vs E-Ink output (`Fit Frame` / `1:1 Pixel` + optional device bezel).

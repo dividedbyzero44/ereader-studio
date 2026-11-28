@@ -36,7 +36,7 @@ function makeThumbCanvas(
 }
 
 export interface LoadedDocumentResult {
-  type: 'pdf' | 'cbz' | 'xtc' | 'xtch' | 'epub';
+  type: 'pdf' | 'cbz' | 'zip' | 'images' | 'xtc' | 'xtch' | 'epub';
   epubKind?: 'comic' | 'reflowable';
   sourceBytes?: Uint8Array;
   title: string;
@@ -45,6 +45,37 @@ export interface LoadedDocumentResult {
   language?: string;
   pages: PageItem[];
   handle: LoadedDocumentHandle;
+}
+
+/**
+ * Detects chapter boundaries when a raw .zip / .cbz organizes PNGs into subfolders (e.g. Ch01/001.png).
+ */
+export function extractSubfolderChapters(paths: string[]): Map<number, string> {
+  const chapters = new Map<number, string>();
+  if (paths.length === 0) return chapters;
+
+  const splitPaths = paths.map((p) => p.split('/').filter(Boolean));
+  // Strip a single common root wrapper directory if every file is nested under it
+  let stripCommon = splitPaths.every((parts) => parts.length >= 2);
+  if (stripCommon) {
+    const firstRoot = splitPaths[0][0];
+    stripCommon = splitPaths.every((parts) => parts[0] === firstRoot);
+  }
+  const normalized = stripCommon
+    ? splitPaths.map((parts) => parts.slice(1))
+    : splitPaths;
+
+  let prevFolder = '';
+  for (let i = 0; i < normalized.length; i++) {
+    const parts = normalized[i];
+    if (parts.length < 2) continue;
+    const folder = parts.slice(0, -1).join(' / ');
+    if (folder && folder !== prevFolder) {
+      chapters.set(i, folder.replace(/[_]+/g, ' ').trim());
+      prevFolder = folder;
+    }
+  }
+  return chapters;
 }
 
 export async function loadDocumentFile(
@@ -65,7 +96,7 @@ export async function loadDocumentFile(
     return loadXtcFile(file, onThumbProgress);
   }
   throw new Error(
-    `Unsupported file type "${file.name}". Please upload a .pdf, .cbz, .epub, .xtc, or .xtch file.`
+    `Unsupported file type "${file.name}". Please upload a .pdf, .cbz, .zip, .epub, .xtc, .xtch, or PNG/JPG images.`
   );
 }
 
@@ -230,7 +261,9 @@ async function loadCbzFile(
     throw new Error(`No comic images found inside "${file.name}".`);
   }
 
+  const isRawZip = file.name.toLowerCase().endsWith('.zip');
   const total = imageEntries.length;
+  const chapterStarts = extractSubfolderChapters(imageEntries.map((e) => e.name));
   const pages: PageItem[] = [];
 
   for (let i = 0; i < total; i++) {
@@ -252,6 +285,7 @@ async function loadCbzFile(
       isCover: i === 0,
       extraRotation: 0,
       thumbnailUrl: decoded.thumbUrl,
+      chapterTitle: chapterStarts.get(i),
     });
     onThumbProgress?.(i + 1, total);
   }
@@ -291,8 +325,87 @@ async function loadCbzFile(
   };
 
   return {
-    type: 'cbz',
+    type: isRawZip ? 'zip' : 'cbz',
     title: stripExtension(file.name),
+    author: '',
+    pages,
+    handle,
+  };
+}
+
+/**
+ * Bundles raw PNG/JPG/WebP image files directly into a comic document without requiring a .zip first.
+ */
+export async function loadRawImageFiles(
+  files: File[],
+  onThumbProgress?: (done: number, total: number) => void
+): Promise<LoadedDocumentResult> {
+  const sorted = [...files]
+    .filter((f) => IMAGE_EXT_REGEX.test(f.name) || f.type.startsWith('image/'))
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+    );
+
+  if (sorted.length === 0) {
+    throw new Error('No supported image files found.');
+  }
+
+  const pages: PageItem[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const imgFile = sorted[i];
+    const decoded = await decodeImageFromBlob(imgFile);
+    pages.push({
+      id: `raw-${i}-${crypto.randomUUID ? crypto.randomUUID() : i}`,
+      sourceIndex: i,
+      label: imgFile.name,
+      width: decoded.width,
+      height: decoded.height,
+      included: true,
+      isCover: i === 0,
+      extraRotation: 0,
+      thumbnailUrl: decoded.thumbUrl,
+    });
+    onThumbProgress?.(i + 1, sorted.length);
+  }
+
+  const handle: LoadedDocumentHandle = {
+    async renderPage(sourceIndex: number) {
+      const imgFile = sorted[sourceIndex];
+      if (!imgFile) throw new Error(`Missing image index ${sourceIndex}`);
+      const url = URL.createObjectURL(imgFile);
+      try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error(`Failed to decode "${imgFile.name}"`));
+          el.src = url;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Failed to create 2D canvas context');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        return canvas;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    },
+    dispose() {
+      // Released when removed from queue
+    },
+  };
+
+  const title =
+    sorted.length === 1
+      ? sorted[0].name.replace(/\.[^.]+$/, '')
+      : `Comic Images (${sorted.length} pages)`;
+
+  return {
+    type: 'images',
+    title,
     author: '',
     pages,
     handle,

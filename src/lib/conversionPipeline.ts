@@ -11,6 +11,7 @@ import { buildFixedLayoutEpub, type EpubPageAsset } from './epubEncoder';
 import { repackReflowableEpub } from './epubParser';
 import { detectCropBounds, processImageBuffer } from './imageProcessing';
 import { computePageSlices, type SlicePlan } from './pageSplitter';
+import { encodeGrayscalePng, type GrayscalePngBitDepth } from './pngEncoder';
 import {
   buildXtcContainer,
   encodeXtgPage,
@@ -112,13 +113,34 @@ export function renderFittedSliceCanvas(
 }
 
 /**
+ * Maps Comic EPUB Profile to quantization levels and compact grayscale PNG bit depth.
+ */
+export function getEpubProfileSpec(settings: ConversionSettings): {
+  isFullColor: boolean;
+  levels: 2 | 4 | 16;
+  pngBitDepth: GrayscalePngBitDepth;
+} {
+  if (!settings.epubApplyDithering || settings.epubComicProfile === 'full-color') {
+    return { isFullColor: true, levels: 16, pngBitDepth: 8 };
+  }
+  if (settings.epubComicProfile === 'eink-1bit') {
+    return { isFullColor: false, levels: 2, pngBitDepth: 1 };
+  }
+  if (settings.epubComicProfile === 'eink-4gray') {
+    return { isFullColor: false, levels: 4, pngBitDepth: 2 };
+  }
+  return { isFullColor: false, levels: 16, pngBitDepth: 4 };
+}
+
+/**
  * Renders a single SlicePlan onto a canvas matching exact device outputWidth x outputHeight,
- * applies tone adjustments / sharpen / dithering, and returns both gray bytes and preview canvas.
+ * applies auto-levels / tone adjustments / sharpen / dithering, and returns gray bytes and preview canvas.
  */
 export function renderProcessedSlice(
   croppedCanvas: HTMLCanvasElement,
   slice: SlicePlan,
-  settings: ConversionSettings
+  settings: ConversionSettings,
+  overrideLevels?: 2 | 4 | 16 | 256
 ): {
   gray: Uint8Array;
   width: number;
@@ -133,10 +155,11 @@ export function renderProcessedSlice(
   if (!fCtx) throw new Error('Missing final 2D canvas context');
 
   const imageData = fCtx.getImageData(0, 0, width, height);
-  const levels = settings.xtcBitDepth === '1bit' ? 2 : 4;
+  const levels = overrideLevels ?? (settings.xtcBitDepth === '1bit' ? 2 : 4);
 
   const processed = processImageBuffer(imageData.data, width, height, {
     padColor: settings.padColor,
+    autoLevels: settings.autoLevels,
     brightness: settings.brightness,
     contrast: settings.contrast,
     gamma: settings.gamma,
@@ -369,53 +392,81 @@ export async function runConversionBatch(
         settings
       );
 
+      const epubSpec = getEpubProfileSpec(settings);
+
       for (let sIdx = 0; sIdx < slices.length; sIdx++) {
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
         const slice = slices[sIdx];
-        const needsDithered =
-          settings.outputFormats.xtc ||
-          (settings.outputFormats.epub && settings.epubApplyDithering);
-        const rendered = needsDithered
+
+        const xtcRendered = settings.outputFormats.xtc
           ? renderProcessedSlice(preparedCanvas, slice, settings)
           : null;
-        const smoothCanvas =
-          settings.outputFormats.epub && !settings.epubApplyDithering
-            ? renderFittedSliceCanvas(preparedCanvas, slice, settings)
-            : null;
-        const previewSourceCanvas =
-          rendered?.previewCanvas ?? smoothCanvas ?? preparedCanvas;
 
-        if (settings.outputFormats.xtc && rendered) {
+        if (settings.outputFormats.xtc && xtcRendered) {
           const encoded =
             settings.xtcBitDepth === '1bit'
-              ? encodeXtgPage(rendered.gray, rendered.width, rendered.height)
-              : encodeXthPage(rendered.gray, rendered.width, rendered.height);
+              ? encodeXtgPage(xtcRendered.gray, xtcRendered.width, xtcRendered.height)
+              : encodeXthPage(xtcRendered.gray, xtcRendered.width, xtcRendered.height);
           xtcPages.push(encoded);
         }
 
+        let epubRendered: ReturnType<typeof renderProcessedSlice> | null = null;
+        let smoothCanvas: HTMLCanvasElement | null = null;
+
         if (settings.outputFormats.epub) {
-          const epubFmt =
-            isXtcSource && settings.preserveXtcLossless
-              ? 'png'
-              : settings.epubImageFormat;
-          const targetCanvas =
-            settings.epubApplyDithering && rendered
-              ? rendered.previewCanvas
-              : (smoothCanvas ?? previewSourceCanvas);
-          const imageBytes = await canvasToImageBytes(
-            targetCanvas,
-            epubFmt,
-            settings.epubJpegQuality
-          );
-          epubPages.push({
-            filename: `page-${epubPages.length + 1}`,
-            imageBytes,
-            width: targetCanvas.width,
-            height: targetCanvas.height,
-            label:
-              slices.length > 1 ? `${page.label} (${slice.label})` : page.label,
-          });
+          if (epubSpec.isFullColor) {
+            smoothCanvas = renderFittedSliceCanvas(preparedCanvas, slice, settings);
+            const imageBytes = await canvasToImageBytes(
+              smoothCanvas,
+              settings.epubImageFormat,
+              settings.epubJpegQuality
+            );
+            epubPages.push({
+              filename: `page-${epubPages.length + 1}`,
+              imageBytes,
+              width: smoothCanvas.width,
+              height: smoothCanvas.height,
+              label:
+                slices.length > 1 ? `${page.label} (${slice.label})` : page.label,
+              chapterTitle: sIdx === 0 ? page.chapterTitle : undefined,
+            });
+          } else {
+            epubRendered = renderProcessedSlice(
+              preparedCanvas,
+              slice,
+              settings,
+              epubSpec.levels
+            );
+            const imageBytes =
+              settings.epubImageFormat === 'png'
+                ? await encodeGrayscalePng(
+                    epubRendered.gray,
+                    epubRendered.width,
+                    epubRendered.height,
+                    epubSpec.pngBitDepth
+                  )
+                : await canvasToImageBytes(
+                    epubRendered.previewCanvas,
+                    'jpeg',
+                    settings.epubJpegQuality
+                  );
+            epubPages.push({
+              filename: `page-${epubPages.length + 1}`,
+              imageBytes,
+              width: epubRendered.width,
+              height: epubRendered.height,
+              label:
+                slices.length > 1 ? `${page.label} (${slice.label})` : page.label,
+              chapterTitle: sIdx === 0 ? page.chapterTitle : undefined,
+            });
+          }
         }
+
+        const previewSourceCanvas =
+          epubRendered?.previewCanvas ??
+          xtcRendered?.previewCanvas ??
+          smoothCanvas ??
+          preparedCanvas;
 
         const docFraction =
           (pIdx + (sIdx + 1) / Math.max(1, slices.length)) /
@@ -523,6 +574,7 @@ export async function runConversionBatch(
             : 'portrait'
           : settings.orientation,
         imageFormat: useLosslessXtcToEpub ? 'png' : settings.epubImageFormat,
+        padColor: settings.padColor,
       });
       const blob = new Blob([new Uint8Array(epubBytes)], {
         type: 'application/epub+zip',

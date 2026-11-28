@@ -13,6 +13,7 @@ import { getTargetFrameDimensions } from '../lib/pageSplitter';
 import type {
   ConversionSettings,
   DitheringAlgorithm,
+  EpubComicProfile,
   LandscapeRotation,
   SplitMode,
 } from '../types/converter';
@@ -173,8 +174,48 @@ export function SettingsPanel({
         )}
 
         {settings.outputFormats.epub && (
-          <div className="mt-2.5 rounded-lg bg-[#F6F4EF] p-2.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-[#1A1A18]">
+          <div className="mt-2.5 space-y-2.5 rounded-lg bg-[#F6F4EF] p-2.5">
+            <div>
+              <div className="mb-1.5 text-[11px] font-semibold text-[#1A1A18]">
+                Comic EPUB Profile
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    { value: 'eink-16gray', label: 'E-Ink 16-Gray' },
+                    { value: 'eink-4gray', label: 'Crisp 4-Gray' },
+                    { value: 'eink-1bit', label: '1-bit B&W' },
+                    { value: 'full-color', label: 'Full Color' },
+                  ] as Array<{ value: EpubComicProfile; label: string }>
+                ).map((prof) => {
+                  const active =
+                    (settings.epubApplyDithering
+                      ? settings.epubComicProfile
+                      : 'full-color') === prof.value;
+                  return (
+                    <button
+                      key={prof.value}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          epubComicProfile: prof.value,
+                          epubApplyDithering: prof.value !== 'full-color',
+                        })
+                      }
+                      className={`rounded px-2 py-1.5 text-[11px] font-medium transition ${
+                        active
+                          ? 'bg-white text-[#1A1A18] shadow-xs ring-1 ring-[#C84B31]'
+                          : 'text-[#5A5852] hover:bg-white/60'
+                      }`}
+                    >
+                      {prof.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[#E3DFD6] pt-2 text-[11px] font-semibold text-[#1A1A18]">
               <span>EPUB Image Codec</span>
               <div className="flex gap-1">
                 {(['png', 'jpeg'] as const).map((fmt) => (
@@ -188,13 +229,26 @@ export function SettingsPanel({
                         : 'bg-white text-[#5A5852]'
                     }`}
                   >
-                    {fmt}
+                    {fmt === 'png' ? 'Compact PNG' : 'JPEG'}
                   </button>
                 ))}
               </div>
             </div>
+            {settings.epubImageFormat === 'png' &&
+              settings.epubApplyDithering &&
+              settings.epubComicProfile !== 'full-color' && (
+                <div className="text-[10px] leading-snug text-[#5A5852]">
+                  Uses true{' '}
+                  {settings.epubComicProfile === 'eink-1bit'
+                    ? '1-bit'
+                    : settings.epubComicProfile === 'eink-4gray'
+                      ? '2-bit'
+                      : '4-bit'}{' '}
+                  grayscale PNG for smaller files & faster E-Ink page turns.
+                </div>
+              )}
             {settings.epubImageFormat === 'jpeg' && (
-              <label className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#5A5852]">
+              <label className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#5A5852]">
                 <span>JPEG Quality ({Math.round(settings.epubJpegQuality * 100)}%)</span>
                 <input
                   type="range"
@@ -209,24 +263,6 @@ export function SettingsPanel({
                 />
               </label>
             )}
-            <label className="mt-2.5 flex cursor-pointer items-start justify-between gap-2 border-t border-[#E3DFD6] pt-2 text-[11px]">
-              <div>
-                <div className="font-semibold text-[#1A1A18]">
-                  Apply E-Ink Dithering & Tone
-                </div>
-                <div className="text-[10px] leading-snug text-[#5A5852]">
-                  Turn off for EPUB → EPUB to keep smooth original colors while still cropping, splitting & fitting.
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.epubApplyDithering}
-                onChange={(e) =>
-                  onChange({ epubApplyDithering: e.target.checked })
-                }
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#C84B31]"
-              />
-            </label>
           </div>
         )}
 
@@ -477,6 +513,21 @@ export function SettingsPanel({
               />
             </label>
           )}
+
+          <label className="flex cursor-pointer items-center justify-between gap-2 pt-1">
+            <div>
+              <div className="font-medium text-[#1A1A18]">Webtoon / Long-Strip Mode</div>
+              <div className="text-[11px] text-[#5A5852]">
+                Auto-slice extra-tall PNG strips into device-height pages
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.webtoonMode}
+              onChange={(e) => onChange({ webtoonMode: e.target.checked })}
+              className="h-4 w-4 rounded accent-[#C84B31]"
+            />
+          </label>
         </div>
       </div>
 
@@ -583,6 +634,21 @@ export function SettingsPanel({
         </div>
 
         <div className="mt-3 space-y-2 border-t border-[#E3DFD6] pt-3 text-xs">
+          <label className="flex cursor-pointer items-center justify-between gap-2">
+            <div>
+              <div className="font-medium text-[#1A1A18]">Auto-Levels (Clean Paper)</div>
+              <div className="text-[11px] text-[#5A5852]">
+                Turns off-white scans crisp white & deepens blacks
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.autoLevels}
+              onChange={(e) => onChange({ autoLevels: e.target.checked })}
+              className="h-4 w-4 rounded accent-[#C84B31]"
+            />
+          </label>
+
           <label className="flex cursor-pointer items-center justify-between">
             <span className="flex items-center gap-1.5 font-medium text-[#1A1A18]">
               <Crop className="h-3.5 w-3.5 text-[#5A5852]" />

@@ -54,7 +54,7 @@ export function FileDropzoneQueue({
           ref={inputRef}
           type="file"
           multiple
-          accept=".pdf,.cbz,.zip,.epub,.xtc,.xtch"
+          accept=".pdf,.cbz,.zip,.epub,.xtc,.xtch,image/png,image/jpeg,image/webp,image/gif,image/bmp"
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length) {
@@ -67,10 +67,10 @@ export function FileDropzoneQueue({
           <Upload className="h-6 w-6" />
         </div>
         <h3 className="text-sm font-bold text-[#1A1A18]">
-          Drop PDF, CBZ, EPUB, or XTC / XTCH files here, or click to browse
+          Drop PDF, CBZ, ZIP (of PNGs), raw PNG/JPG images, EPUB, or XTC / XTCH here
         </h3>
         <p className="mt-1 text-xs text-[#5A5852]">
-          Convert PDF & CBZ to EPUB / XTC / XTCH, edit EPUB → EPUB (comic or reflowable), or convert XTC / XTCH to lossless EPUB.
+          Raw ZIPs & image bundles auto-sort naturally, detect subfolder chapters, and optimize 1:1 for your target e-reader.
         </p>
       </div>
 
@@ -115,7 +115,9 @@ export function FileDropzoneQueue({
                         <span className="uppercase">
                           {doc.type === 'epub'
                             ? `EPUB (${doc.epubKind === 'reflowable' ? 'Text' : 'Comic'})`
-                            : doc.type}
+                            : doc.type === 'images'
+                              ? 'PNG/IMG'
+                              : doc.type}
                         </span>
                         <span>·</span>
                         <span>
@@ -130,6 +132,12 @@ export function FileDropzoneQueue({
                         ) : (
                           <span>
                             {includedCount}/{doc.pageCount} pages included
+                            {(() => {
+                              const chCount = doc.pages.filter((p) =>
+                                Boolean(p.chapterTitle)
+                              ).length;
+                              return chCount > 0 ? ` · ${chCount} chapters` : '';
+                            })()}
                           </span>
                         )}
                       </div>

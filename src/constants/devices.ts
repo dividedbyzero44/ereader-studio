@@ -134,6 +134,7 @@ export const DEFAULT_SETTINGS: ConversionSettings = {
   epubImageFormat: 'png',
   epubJpegQuality: 0.9,
   epubApplyDithering: true,
+  epubComicProfile: 'eink-16gray',
 
   orientation: 'portrait',
   landscapeRotation: 'cw90',
@@ -147,8 +148,10 @@ export const DEFAULT_SETTINGS: ConversionSettings = {
   splitWidePages: true,
   wideAspectThreshold: 1.15,
   includeFullSpread: false,
+  webtoonMode: false,
 
   dithering: 'atkinson',
+  autoLevels: true,
   contrast: 12,
   brightness: 0,
   gamma: 1.0,

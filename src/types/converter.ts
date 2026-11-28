@@ -12,6 +12,11 @@ export type DitheringAlgorithm =
   | 'sierra-lite'
   | 'ordered';
 export type EpubImageFormat = 'png' | 'jpeg';
+export type EpubComicProfile =
+  | 'eink-16gray'
+  | 'eink-4gray'
+  | 'eink-1bit'
+  | 'full-color';
 
 export interface DevicePreset {
   id: string;
@@ -42,6 +47,7 @@ export interface ConversionSettings {
   epubImageFormat: EpubImageFormat;
   epubJpegQuality: number;
   epubApplyDithering: boolean;
+  epubComicProfile: EpubComicProfile;
 
   orientation: OrientationMode;
   landscapeRotation: LandscapeRotation;
@@ -55,8 +61,10 @@ export interface ConversionSettings {
   splitWidePages: boolean;
   wideAspectThreshold: number;
   includeFullSpread: boolean;
+  webtoonMode: boolean;
 
   dithering: DitheringAlgorithm;
+  autoLevels: boolean;
   contrast: number;
   brightness: number;
   gamma: number;
@@ -85,6 +93,7 @@ export interface PageItem {
   extraRotation: PageRotation;
   thumbnailUrl: string;
   epubChapterIdref?: string;
+  chapterTitle?: string;
 }
 
 export interface LoadedDocumentHandle {
@@ -99,7 +108,7 @@ export interface LoadedDocumentHandle {
 export interface QueuedDocument {
   id: string;
   file: File;
-  type: 'pdf' | 'cbz' | 'xtc' | 'xtch' | 'epub';
+  type: 'pdf' | 'cbz' | 'zip' | 'images' | 'xtc' | 'xtch' | 'epub';
   epubKind?: 'comic' | 'reflowable';
   sourceBytes?: Uint8Array;
   title: string;

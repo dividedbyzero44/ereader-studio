@@ -302,7 +302,57 @@ export function grayToRgba(gray: Uint8Array): Uint8ClampedArray {
 }
 
 /**
- * Full pure-buffer image pipeline: RGBA -> Tone -> Sharpen -> Dither -> Gray + RGBA.
+ * Stretches histogram tails so off-white paper becomes pure white (255) and washed-out blacks deepen to 0.
+ */
+export function applyAutoLevels(
+  gray: Float32Array,
+  clipPercent = 1.0
+): Float32Array {
+  if (gray.length === 0) return gray;
+
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) {
+    const v = Math.max(0, Math.min(255, Math.round(gray[i])));
+    hist[v]++;
+  }
+
+  const clipCount = Math.floor((gray.length * Math.max(0, clipPercent)) / 100);
+  let low = 0;
+  let accLow = 0;
+  for (let i = 0; i < 256; i++) {
+    accLow += hist[i];
+    if (accLow > clipCount) {
+      low = i;
+      break;
+    }
+  }
+
+  let high = 255;
+  let accHigh = 0;
+  for (let i = 255; i >= 0; i--) {
+    accHigh += hist[i];
+    if (accHigh > clipCount) {
+      high = i;
+      break;
+    }
+  }
+
+  // Clamp thresholds so dark/bright art isn't over-clipped
+  low = Math.min(low, 100);
+  high = Math.max(high, 155);
+
+  if (high <= low) return gray;
+  const span = 255 / (high - low);
+
+  for (let i = 0; i < gray.length; i++) {
+    const stretched = (gray[i] - low) * span;
+    gray[i] = stretched < 0 ? 0 : stretched > 255 ? 255 : stretched;
+  }
+  return gray;
+}
+
+/**
+ * Full pure-buffer image pipeline: RGBA -> Auto-Levels -> Tone -> Sharpen -> Dither -> Gray + RGBA.
  */
 export function processImageBuffer(
   rgba: Uint8ClampedArray,
@@ -310,6 +360,7 @@ export function processImageBuffer(
   height: number,
   options: {
     padColor: 'white' | 'black';
+    autoLevels?: boolean;
     brightness: number;
     contrast: number;
     gamma: number;
@@ -320,6 +371,9 @@ export function processImageBuffer(
   }
 ): { gray: Uint8Array; rgba: Uint8ClampedArray } {
   const floatGray = rgbaToGrayFloat(rgba, options.padColor);
+  if (options.autoLevels) {
+    applyAutoLevels(floatGray, 1.0);
+  }
   applyToneAdjustments(floatGray, {
     brightness: options.brightness,
     contrast: options.contrast,

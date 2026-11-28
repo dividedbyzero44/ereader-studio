@@ -170,10 +170,44 @@ export function computePageSlices(
     });
   }
 
-  // Step 2: Apply per-page splitMode (none / half / thirds) to each non-spread region
+  // Step 2: Apply Webtoon long-strip slicing OR per-page splitMode (none / half / thirds)
   const rawSlices: Array<{ rect: SourceRect; label: string }> = [];
 
   for (const region of regions) {
+    const r = region.rect;
+    const targetAspect = frame.logicalWidth / Math.max(1, frame.logicalHeight);
+    const heightToWidth = r.height / Math.max(1, r.width);
+
+    if (
+      settings.webtoonMode &&
+      region.tag !== 'Spread' &&
+      heightToWidth > (1 / targetAspect) * 1.35
+    ) {
+      const idealSliceHeight = r.width / targetAspect;
+      const stripCount = Math.max(
+        2,
+        Math.min(40, Math.ceil(r.height / Math.max(1, idealSliceHeight)))
+      );
+      const bands = computeOverlappingBands(
+        r.y,
+        r.height,
+        stripCount,
+        Math.min(10, settings.splitOverlapPercent)
+      );
+      bands.forEach((band, idx) => {
+        rawSlices.push({
+          rect: {
+            x: r.x,
+            y: band.offset,
+            width: r.width,
+            height: band.span,
+          },
+          label: `Strip ${idx + 1}/${stripCount}`,
+        });
+      });
+      continue;
+    }
+
     if (region.tag === 'Spread' || settings.splitMode === 'none') {
       rawSlices.push({
         rect: region.rect,
@@ -183,9 +217,7 @@ export function computePageSlices(
     }
 
     const sliceCount = settings.splitMode === 'thirds' ? 3 : 2;
-    const r = region.rect;
     const regionAspect = r.width / Math.max(1, r.height);
-    const targetAspect = frame.logicalWidth / Math.max(1, frame.logicalHeight);
 
     // Split vertically (Top->Bottom) when reading tall pages in landscape OR whenever region is taller than target frame.
     // Split horizontally (respecting RTL/LTR) when region is significantly wider than tall target frame.

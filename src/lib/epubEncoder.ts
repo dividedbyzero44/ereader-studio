@@ -7,6 +7,7 @@ export interface EpubPageAsset {
   width: number;
   height: number;
   label: string;
+  chapterTitle?: string;
 }
 
 export interface EpubBuildOptions {
@@ -17,6 +18,7 @@ export interface EpubBuildOptions {
   readDirection: ReadingDirection;
   orientation: OrientationMode;
   imageFormat: EpubImageFormat;
+  padColor?: 'white' | 'black';
 }
 
 function escapeXml(str: string): string {
@@ -55,6 +57,8 @@ export async function buildFixedLayoutEpub(
 `
   );
 
+  const bgHex = options.padColor === 'black' ? '#000000' : '#ffffff';
+
   zip.file(
     'OEBPS/styles/page.css',
     `@page { margin: 0; padding: 0; }
@@ -64,7 +68,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #ffffff;
+  background: ${bgHex};
 }
 .page-wrap {
   width: 100%;
@@ -101,6 +105,9 @@ img {
   const spineItems: string[] = [];
   const navItems: string[] = [];
   const ncxPoints: string[] = [];
+
+  const hasExplicitChapters = pages.some((p) => Boolean(p.chapterTitle));
+  let playOrder = 1;
 
   pages.forEach((p, idx) => {
     const num = padNum(idx + 1);
@@ -142,18 +149,29 @@ img {
     );
     spineItems.push(`    <itemref idref="${pageId}"/>`);
 
-    if (idx === 0 || idx === pages.length - 1 || idx % 10 === 0) {
-      const label = escapeXml(p.label || `Page ${idx + 1}`);
-      navItems.push(`      <li><a href="${pageHref}">${label}</a></li>`);
+    const shouldAddToc = hasExplicitChapters
+      ? Boolean(p.chapterTitle) || idx === 0
+      : idx === 0 || idx === pages.length - 1 || idx % 10 === 0;
+
+    if (shouldAddToc) {
+      const tocLabel = escapeXml(
+        p.chapterTitle || (idx === 0 ? 'Cover' : p.label || `Page ${idx + 1}`)
+      );
+      navItems.push(`      <li><a href="${pageHref}">${tocLabel}</a></li>`);
       ncxPoints.push(
-        `    <navPoint id="navPoint-${idx + 1}" playOrder="${idx + 1}">
-      <navLabel><text>${label}</text></navLabel>
+        `    <navPoint id="navPoint-${playOrder}" playOrder="${playOrder}">
+      <navLabel><text>${tocLabel}</text></navLabel>
       <content src="${pageHref}"/>
     </navPoint>`
       );
+      playOrder++;
     }
   });
 
+  const firstW = pages[0]?.width ?? 684;
+  const firstH = pages[0]?.height ?? 1216;
+  const writingMode =
+    options.readDirection === 'rtl' ? 'horizontal-rl' : 'horizontal-lr';
   const coverMeta =
     pages.length > 0 ? `    <meta name="cover" content="img-0001"/>\n` : '';
 
@@ -171,6 +189,14 @@ img {
     <meta property="rendition:layout">pre-paginated</meta>
     <meta property="rendition:orientation">${renditionOrientation}</meta>
     <meta property="rendition:spread">none</meta>
+    <meta name="fixed-layout" content="true"/>
+    <meta name="original-resolution" content="${firstW}x${firstH}"/>
+    <meta name="book-type" content="comic"/>
+    <meta name="primary-writing-mode" content="${writingMode}"/>
+    <meta name="zero-gutter" content="true"/>
+    <meta name="zero-margin" content="true"/>
+    <meta name="ke-border-color" content="${bgHex}"/>
+    <meta name="ke-border-width" content="0"/>
 ${coverMeta}  </metadata>
   <manifest>
 ${manifestItems.join('\n')}

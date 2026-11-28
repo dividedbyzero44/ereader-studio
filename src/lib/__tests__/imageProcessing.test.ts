@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DitheringAlgorithm } from '../../types/converter';
 import {
+  applyAutoLevels,
   applyDithering,
   applyToneAdjustments,
   applyUnsharpMask,
@@ -103,5 +104,15 @@ describe('imageProcessing', () => {
     });
     expect(result.gray.length).toBe(256);
     expect(result.rgba.length).toBe(1024);
+  });
+
+  it('stretches dull scanned grey levels cleanly with applyAutoLevels', () => {
+    const dull = new Float32Array(100);
+    for (let i = 0; i < 100; i++) {
+      dull[i] = 48 + Math.round((i / 99) * (220 - 48));
+    }
+    applyAutoLevels(dull, 1.0);
+    expect(dull[0]).toBe(0);
+    expect(dull[99]).toBe(255);
   });
 });
