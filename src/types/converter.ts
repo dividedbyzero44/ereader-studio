@@ -1,0 +1,135 @@
+export type OutputBitDepth = '1bit' | '2bit';
+export type OrientationMode = 'portrait' | 'landscape';
+export type LandscapeRotation = 'cw90' | 'ccw90' | 'none';
+export type ReadingDirection = 'rtl' | 'ltr';
+export type FitMode = 'contain' | 'cover';
+export type PadColor = 'white' | 'black';
+export type SplitMode = 'none' | 'half' | 'thirds';
+export type DitheringAlgorithm =
+  | 'none'
+  | 'floyd-steinberg'
+  | 'atkinson'
+  | 'sierra-lite'
+  | 'ordered';
+export type EpubImageFormat = 'png' | 'jpeg';
+
+export interface DevicePreset {
+  id: string;
+  name: string;
+  tagline: string;
+  portraitWidth: number;
+  portraitHeight: number;
+  screenInches: number;
+  ppi: number;
+  panelInfo: string;
+  recommendedFormat: 'xtch' | 'xtc' | 'epub';
+  supportsGrayscale: boolean;
+  badge?: string;
+  isCustom?: boolean;
+}
+
+export interface ConversionSettings {
+  deviceId: string;
+  customWidth: number;
+  customHeight: number;
+  customPpi: number;
+
+  outputFormats: {
+    epub: boolean;
+    xtc: boolean;
+  };
+  xtcBitDepth: OutputBitDepth;
+  epubImageFormat: EpubImageFormat;
+  epubJpegQuality: number;
+
+  orientation: OrientationMode;
+  landscapeRotation: LandscapeRotation;
+  keepCoverPortrait: boolean;
+  readingDirection: ReadingDirection;
+  fitMode: FitMode;
+  padColor: PadColor;
+
+  splitMode: SplitMode;
+  splitOverlapPercent: number;
+  splitWidePages: boolean;
+  wideAspectThreshold: number;
+  includeFullSpread: boolean;
+
+  dithering: DitheringAlgorithm;
+  contrast: number;
+  brightness: number;
+  gamma: number;
+  sharpen: number;
+  invert: boolean;
+
+  autoCrop: boolean;
+  autoCropThreshold: number;
+  autoCropPadding: number;
+
+  showLivePreview: boolean;
+  pdfRenderScale: number;
+}
+
+export type PageRotation = 0 | 90 | 180 | 270;
+
+export interface PageItem {
+  id: string;
+  sourceIndex: number;
+  label: string;
+  width: number;
+  height: number;
+  included: boolean;
+  isCover: boolean;
+  extraRotation: PageRotation;
+  thumbnailUrl: string;
+}
+
+export interface LoadedDocumentHandle {
+  renderPage: (
+    sourceIndex: number,
+    minWidth: number,
+    minHeight: number
+  ) => Promise<HTMLCanvasElement>;
+  dispose: () => void;
+}
+
+export interface QueuedDocument {
+  id: string;
+  file: File;
+  type: 'pdf' | 'cbz';
+  title: string;
+  author: string;
+  publisher: string;
+  language: string;
+  pageCount: number;
+  pages: PageItem[];
+  status: 'loading' | 'ready' | 'converting' | 'done' | 'error';
+  error?: string;
+  handle?: LoadedDocumentHandle;
+}
+
+export interface GeneratedArtifact {
+  id: string;
+  filename: string;
+  format: 'epub' | 'xtc' | 'xtch';
+  blob: Blob;
+  sizeBytes: number;
+  pageCount: number;
+  dimensionsLabel: string;
+}
+
+export interface ConversionProgress {
+  docIndex: number;
+  docTotal: number;
+  docTitle: string;
+  pageIndex: number;
+  pageTotal: number;
+  sliceIndex: number;
+  sliceTotal: number;
+  overallPercent: number;
+  stageLabel: string;
+  previewDataUrl?: string;
+  previewWidth?: number;
+  previewHeight?: number;
+  previewLabel?: string;
+}
