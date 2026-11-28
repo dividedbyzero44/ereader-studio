@@ -324,7 +324,7 @@ export default function App() {
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5" />
-                Wallpaper Converter
+                Wallpaper Tool
               </button>
             </nav>
 
