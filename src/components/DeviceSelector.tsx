@@ -12,13 +12,13 @@ export function DeviceSelector({ settings, onChange }: DeviceSelectorProps) {
 
   return (
     <section
-      aria-label="Step 1: Target E-Ink Device"
+      aria-label="Target E-Ink Device"
       className="rounded-xl border border-[#E3DFD6] bg-white p-4 shadow-xs"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 items-center rounded-md bg-[#C84B31] px-2 text-xs font-bold tracking-wide text-white uppercase">
-            Step 1 · Target Device
+            Target Device
           </span>
           <h2 className="text-sm font-semibold text-[#1A1A18]">
             Choose your E-Ink reader first — every page is fitted 1:1 to its panel

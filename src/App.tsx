@@ -16,7 +16,7 @@ import { LiveComparePreview } from './components/LiveComparePreview';
 import { PageOverview } from './components/PageOverview';
 import { SettingsPanel } from './components/SettingsPanel';
 import { WallpaperConverter } from './components/WallpaperConverter';
-import { DEFAULT_SETTINGS, resolveDeviceDimensions } from './constants/devices';
+import { DEFAULT_SETTINGS } from './constants/devices';
 import { runConversionBatch } from './lib/conversionPipeline';
 import { loadDocumentFile } from './lib/documentLoader';
 import { getPreviewSplitOverlays } from './lib/pageSplitter';
@@ -267,8 +267,6 @@ export default function App() {
     }
   };
 
-  const device = resolveDeviceDimensions(settings);
-
   return (
     <div className="min-h-screen bg-[#F6F4EF] text-[#1A1A18]">
       {/* Top Header */}
@@ -283,16 +281,7 @@ export default function App() {
                 Ereader Studio
               </h1>
               <p className="text-xs text-[#5A5852]">
-                {appMode === 'files' ? (
-                  <>
-                    PDF, CBZ & XTC → EPUB / XTC / XTCH Comic Converter · Exact Panel Fit for{' '}
-                    <strong className="text-[#1A1A18]">{device.preset.name}</strong>
-                  </>
-                ) : (
-                  <>
-                    E-Ink Wallpaper & Sleep-Screen Converter · BMP / PNG with Dithering & Live Preview
-                  </>
-                )}
+                E-Ink File Converter & Wallpaper Tool · PDF, CBZ, XTC ↔ EPUB / XTC / XTCH & BMP / PNG
               </p>
             </div>
           </div>

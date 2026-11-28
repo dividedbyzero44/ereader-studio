@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Ereader Studio — Client-side PDF & CBZ to EPUB, XTC & XTCH comic converter for E-Ink readers",
+  "description": "Ereader Studio — Browser-based E-Ink File Converter (PDF, CBZ, XTC ↔ EPUB/XTC/XTCH) & Wallpaper Tool (BMP/PNG)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

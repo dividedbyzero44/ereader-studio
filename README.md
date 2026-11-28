@@ -1,73 +1,69 @@
-# Ereader Studio — PDF & CBZ to EPUB / XTC / XTCH Comic Converter
+# Ereader Studio — E-Ink File Converter & Wallpaper Tool
 
 > **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**
 
-An all-in-one, 100% client-side web studio for converting **PDF** and **CBZ** manga, comics, and documents into **Fixed-Layout `.epub`**, **1-bit `.xtc`**, and **2-bit 4-level grayscale `.xtch`** files—built with **target-device-first** hardware presets for **Metalio E-Ink 4 Plus** (`ED047TC2_1216`), Xteink X3/X4, Boox Palma, Kindle, and Kobo readers.
-
-Everything runs directly inside your browser (PDF.js + JSZip + HTML5 Canvas)—no files are uploaded to any server.
+A browser-based studio for preparing **comics, documents, and wallpapers** for E-Ink e-readers—featuring **File Converter** (`PDF`, `CBZ`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`) and **Wallpaper Tool** (`BMP` / `PNG` with framing, dithering, and live e-ink simulation), with **Light / Dark theme** and **100% client-side processing** so your files never leave your device.
 
 ---
 
-## Metalio E-Ink 4 Plus Hardware Alignment
+## Supported Target Devices
 
-Selecting **Target Device** is Step 1 in the studio. Every converted page is fitted 1:1 to your device's exact panel pixels so the e-reader never wastes CPU or blurs artwork rescaling on-device:
+Every converted file and wallpaper is scaled and formatted 1:1 to the exact panel pixels of your reader:
 
-| Spec | Metalio E-Ink 4 Plus |
-| :--- | :--- |
-| **Panel** | `ED047TC2_1216`, ~4.7" E-Ink (EPDiy parallel 8-bit, TPS65185 PMIC) |
-| **Native / UI Resolution** | `1216 × 684` native / `684 × 1216` UI portrait (~297 PPI) |
-| **MCU & Storage** | ESP32-S31, 16 MB Flash + Octal PSRAM @ 200 MHz + microSD |
-| **Recommended Format** | `.xtch` (2-bit 4-level grayscale) or Fixed-Layout `.epub` |
+| Device | Resolution (Portrait / Landscape) | Screen | Notes |
+| :--- | :--- | :--- | :--- |
+| **Metalio E-Ink 4 Plus** *(Default)* | `684 × 1216` / `1216 × 684` | 4.7" (297 PPI) | `ED047TC2_1216`, EPDiy 8-bit, ESP32-S31 |
+| **Xteink X4** | `480 × 800` / `800 × 480` | 4.26" (220 PPI) | CrossPoint / Xteink native |
+| **Xteink X3** | `528 × 792` / `792 × 528` | 4.26" (224 PPI) | CrossPoint / Xteink native |
+| **Boox Palma / Palma 2** | `824 × 1648` / `1648 × 824` | 6.13" (300 PPI) | Fixed-Layout EPUB & Wallpaper |
+| **Kindle Paperwhite** | `1236 × 1648` / `1648 × 1236` | 6.8"–7" (300 PPI) | Fixed-Layout EPUB & Wallpaper |
+| **Kobo Clara / Libra** | `1072 × 1448` / `1448 × 1072` | 6.0" (300 PPI) | Fixed-Layout EPUB & Wallpaper |
+| **Custom Display** | Any `Width × Height` | Custom PPI | User-defined panel dimensions |
 
 ---
 
-## Features
+## 1. File Converter (`PDF`, `CBZ`, `XTC` ↔ `EPUB`, `.xtc`, `.xtch`)
 
-- **Target Device Selector First**:
-  - Presets for **Metalio E-Ink 4 Plus** (`684×1216`), **Xteink X4** (`480×800`), **Xteink X3** (`528×792`), **Boox Palma** (`824×1648`), **Kindle Paperwhite** (`1236×1648`), **Kobo Clara / Libra** (`1072×1448`), plus **Custom Display** dimensions.
-- **Input & Output Formats**:
-  - **Inputs**: `.pdf`, `.cbz` / `.zip` comic archives, and `.xtc` / `.xtch` containers (supports multi-file batch queue & metadata editing).
-  - **Lossless XTC / XTCH → EPUB**: Upload any `.xtc` or `.xtch` file and convert it directly to Fixed-Layout `.epub` with **100% identical pixel quality** (lossless PNG pages at native resolution, no re-dithering or scaling)—or uncheck **Preserve Original XTC Pixels** to re-fit it for another e-reader screen.
-  - **Outputs**:
-    - `.xtch` — 2-bit 4-level grayscale Xteink/CrossPoint container (`XTH` column-major bit planes).
-    - `.xtc` — 1-bit monochrome container (`XTG` row-major bitmap).
-    - `.epub` — Fixed-Layout EPUB 3 (`pre-paginated`) with exact device viewport dimensions and RTL/LTR spine direction.
+- **Formats**:
+  - **PDF & CBZ → `.xtch` / `.xtc` / `.epub`**: Converts comic archives and PDFs into **2-bit 4-level grayscale `.xtch`** (`XTH` bit planes), **1-bit monochrome `.xtc`** (`XTG` bitmaps), or **Fixed-Layout EPUB 3** (`pre-paginated` with PNG/JPEG).
+  - **Lossless `.xtc` / `.xtch` → `.epub`**: Extracts every page from an existing `.xtc` or `.xtch` container directly as **lossless PNGs** at native resolution with identical pixel quality (or uncheck *Preserve Original XTC Pixels* to re-fit for another screen).
 - **Orientation & Rotation**:
-  - **Portrait** (`684×1216`) and **Landscape** (`1216×684`) reading modes.
-  - **Flip Landscape Clockwise (`90° CW`)** or **Counter-Clockwise (`90° CCW`)** so wide landscape slices map cleanly into the `684×1216` portrait framebuffer, or **Native Landscape** (`1216×684`).
-  - **Keep Cover Portrait** toggle so your cover stays unsplit and upright.
-  - **Reading Direction**: **Manga RTL** (Right-to-Left) or **Western LTR** (Left-to-Right).
+  - **Portrait** or **Landscape** reading mode.
+  - **Flip Landscape Clockwise (`90° CW`)**, Counter-Clockwise (`90° CCW`), or **Native Landscape** so landscape slices fit portrait e-reader framebuffers cleanly.
+  - **Keep Cover Portrait** toggle and **Manga RTL / Western LTR** reading direction.
 - **Page Splitting**:
-  - **No Split**, **Split in Half**, and **Overlapping Thirds** with adjustable overlap percentage (`0%–30%`) so dialogue bubbles never get cut in half.
-  - **Split Wide Pages**: Automatically detects 2-page spreads and splits them in your chosen reading direction (with optional full-spread overview page).
+  - **No Split**, **Split in Half**, and **Overlapping Thirds** (`0%–30%` overlap so speech bubbles aren't cut).
+  - **Split Wide Pages** auto-detects 2-page spreads and orders them by reading direction.
 - **Image Enhancement & Dithering**:
-  - **5 Dithering Algorithms**: `Atkinson`, `Floyd-Steinberg`, `Sierra Lite`, `Ordered (Bayer 4×4)`, and `None` (hard threshold).
-  - **Tone & Geometry Controls**: Contrast, Gamma, Brightness, Line Sharpen (Unsharp Mask), Auto White-Margin Crop with sensitivity slider, and Invert (Dark Mode).
-- **Interactive Page Overview (Portrait & Landscape)**:
-  - Toggle the entire grid between **Portrait View** and **Landscape View**.
-  - Live dashed split-zone overlay lines + numbered slice badges (`1`, `2`, `3`) on every thumbnail.
-  - Include/exclude individual pages or by page range (`1-10, 15`), rotate individual pages `+90°`, set custom cover page, and drag-and-drop reorder.
-- **Before / After Inspector & Live Progress Preview**:
-  - Draggable split-slider comparing Original vs E-Ink processed output at exact device resolution (`1:1 Pixel` or `Fit Frame`, with optional device bezel).
-  - Optional **Live Progress Preview** canvas during batch conversion showing each page/slice as it is encoded.
-- **Wallpaper Tool Tab**:
-  - **Device Presets & Custom Screen Size**: Fits wallpapers 1:1 to Metalio E-Ink 4 Plus (`684×1216`) and other e-readers, with Portrait/Landscape toggle.
-  - **File Type & Framing**: Export as **`.bmp`** (24-bit Standard, 8-bit Grayscale, or 1-bit Mono) or **`.png`**; **Fit**, **Fill**, or **Stretch** modes; custom **Background Colour**; interactive drag-to-pan, scroll-to-zoom, edge **Crop**, and **Turn Left / Right** (`±90°`), plus **Apply Framing to All** for multi-image batch conversion (single download or `.zip` bundle with optional filename prefix).
-  - **Advanced Controls**: **Screen** (Size & Grayscale/Colour), **Align** (3×3 anchor grid inside Image settings), **Tone** (**Keep Original Tone** toggle + Contrast/Brightness/Gamma, 1/2/4/8-bit **Depth**, **Dithering**, **Invert**), **E-Ink Simulation** (preview-only warm paper & matte ink), optional **Sleep-Screen Text Overlay**, and instant live preview after every setting change.
+  - **5 Dithering Algorithms**: `Atkinson`, `Floyd-Steinberg`, `Sierra Lite`, `Ordered (Bayer 4×4)`, and `None`.
+  - **Contrast**, **Gamma**, **Brightness**, **Line Sharpen (Unsharp Mask)**, **Auto White-Margin Crop**, and **Invert (Dark Mode)**.
+- **Interactive Workspace**:
+  - **Page Overview**: Toggle **Portrait View / Landscape View**, inspect live dashed split lines & slice numbers, filter by range (`1-10, 15`), rotate `+90°`, set cover, and drag-and-drop reorder.
+  - **Before / After Inspector**: Interactive split-slider comparing Original vs E-Ink output (`Fit Frame` / `1:1 Pixel` + optional device bezel).
+  - **Batch Queue & Live Progress Preview**: Convert multiple files at once with real-time frame preview and single or `.zip` bundle download.
 
 ---
 
-## Recommended Settings for Comic / Manga on Metalio E-Ink 4 Plus
+## 2. Wallpaper Tool (`BMP` / `PNG`)
 
-- **Portrait Manga**:
-  - Target Device: `Metalio E-Ink 4 Plus (684×1216)`
-  - Format: `.XTCH (2-bit 4-level grayscale)`
-  - Orientation: `Portrait` · `Split Wide Pages: ON` (`Manga RTL`) · `Split Mode: No Split`
-  - Image: `Atkinson` dithering · `Contrast: +12` · `Sharpen: 15%` · `Auto Crop: ON`
-- **Landscape High-Detail Manga (larger text on 4.7" screen)**:
-  - Orientation: `Landscape` · `Flip Landscape Clockwise (90° CW → 684×1216)`
-  - `Keep Cover Portrait: ON`
-  - `Split Mode: Split Half` or `Overlapping Thirds` with `12%–15%` overlap
+- **Device Fit & Export**: Choose your target e-reader and export crisp **`.bmp`** (`24-bit Standard`, `8-bit Grayscale`, or `1-bit Mono`) or **`.png`** wallpapers.
+- **Framing & Multi-Image Batch**:
+  - **Fit**, **Fill**, or **Stretch** modes with quick swatches + custom **Background Colour** picker.
+  - Per-image **Crop** (`Top / Bottom / Left / Right %`), **Turn Left / Right (`±90°`)**, **Zoom** slider, interactive **drag-to-pan** & **scroll-to-zoom** on the live preview, and **Apply Framing to All** for batch workflows.
+  - Upload one or many pictures at once and download individually or as a `.zip` bundle with an optional filename prefix (e.g. `wallpaper_01.bmp`).
+- **Advanced Settings**:
+  - **Screen**: Custom `Width × Height`, Portrait/Landscape swap, and **Grayscale / Colour** mode.
+  - **Align** *(inside Image settings)*: 3×3 anchor grid (`↖ ↑ ↗ / ← • → / ↙ ↓ ↘`).
+  - **Tone**: **Keep Original Tone** toggle (preserves original exposure while keeping **Depth** `1/2/4/8-bit`, **Dithering**, **Invert**, and **Grayscale/Colour** active), plus **Contrast**, **Brightness**, and **Gamma** sliders when disabled.
+  - **E-Ink Simulation & Overlay**: Preview-only matte e-paper simulation (never alters exported pixels), **Device Bezel** toggle, and optional **Sleep-Screen Text Overlay**.
+- **Instant Live Preview**: Re-renders automatically after every setting or framing change (`Fit View` or `1:1 Pixel`).
+
+---
+
+## Recommended File Converter Settings for Metalio E-Ink 4 Plus
+
+- **Portrait Manga**: `.XTCH (2-bit 4-level grayscale)` · `Portrait` · `Split Wide Pages: ON (Manga RTL)` · `Atkinson` dithering · `Contrast +12` · `Sharpen 15%` · `Auto Crop: ON`
+- **Landscape High-Detail Manga**: `Landscape` · `Flip Landscape Clockwise (90° CW → 684×1216)` · `Keep Cover Portrait: ON` · `Split Half` or `Overlapping Thirds` (`12%–15%` overlap)
 
 ---
 
@@ -80,7 +76,7 @@ npm install
 # Start development server
 npm run dev
 
-# Run unit tests (XTC/XTH binary packing, dithering, page splitting, EPUB)
+# Run unit tests
 npm test -- --run
 
 # Production build (outputs to dist/)
@@ -94,11 +90,11 @@ npm run deploy
 
 ## GitHub Pages Deployment
 
-The live web app is published directly from the `gh-pages` branch at **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**.
+The live web app is published from the `gh-pages` branch at **[https://dividedbyzero44.github.io/ereader-studio/](https://dividedbyzero44.github.io/ereader-studio/)**.
 
 To redeploy after making changes:
 ```bash
 npm run deploy
 ```
 
-*(Optional)* If you prefer automated builds via GitHub Actions on push to `main`, a workflow template is also included in [`docs/deploy.yml`](docs/deploy.yml) — copy it to `.github/workflows/deploy.yml` and set **Settings → Pages → Source: GitHub Actions**.
+*(Optional)* If you prefer automated builds via GitHub Actions on push to `main`, a workflow template is included in [`docs/deploy.yml`](docs/deploy.yml) — copy it to `.github/workflows/deploy.yml` and set **Settings → Pages → Source: GitHub Actions**.
