@@ -75,7 +75,7 @@ export function DeviceSelector({ settings, onChange }: DeviceSelectorProps) {
                     <span className="truncate">{device.name}</span>
                   </span>
                   {isSelected && (
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#C84B31] text-white">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-none bg-[#C84B31] text-white">
                       <Check className="h-2.5 w-2.5" />
                     </span>
                   )}

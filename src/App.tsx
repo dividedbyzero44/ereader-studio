@@ -5,8 +5,10 @@ import {
   FolderOpen,
   Image as ImageIcon,
   LayoutGrid,
+  Moon,
+  Sun,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConversionProgressModal } from './components/ConversionProgressModal';
 import { DeviceSelector } from './components/DeviceSelector';
 import { FileDropzoneQueue } from './components/FileDropzoneQueue';
@@ -32,6 +34,22 @@ type WorkspaceTab = 'files' | 'overview' | 'preview';
 
 export default function App() {
   const [appMode, setAppMode] = useState<AppMode>('files');
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ereader-studio-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('ereader-studio-theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [darkMode]);
   const [settings, setSettings] = useState<ConversionSettings>(DEFAULT_SETTINGS);
   const [documents, setDocuments] = useState<QueuedDocument[]>([]);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
@@ -279,35 +297,56 @@ export default function App() {
             </div>
           </div>
 
-          <nav
-            aria-label="Studio Mode"
-            className="flex items-center gap-1 rounded-xl border border-[#E3DFD6] bg-[#F6F4EF] p-1"
-          >
+          <div className="flex flex-wrap items-center gap-2">
+            <nav
+              aria-label="Studio Mode"
+              className="flex items-center gap-1 border border-[#E3DFD6] bg-[#F6F4EF] p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setAppMode('files')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition ${
+                  appMode === 'files'
+                    ? 'bg-[#1F2937] text-white shadow-xs'
+                    : 'text-[#5A5852] hover:text-[#1A1A18]'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                File Converter
+              </button>
+              <button
+                type="button"
+                onClick={() => setAppMode('wallpaper')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition ${
+                  appMode === 'wallpaper'
+                    ? 'bg-[#C84B31] text-white shadow-xs'
+                    : 'text-[#5A5852] hover:text-[#1A1A18]'
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                Wallpaper Converter
+              </button>
+            </nav>
+
             <button
               type="button"
-              onClick={() => setAppMode('files')}
-              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                appMode === 'files'
-                  ? 'bg-[#1F2937] text-white shadow-xs'
-                  : 'text-[#5A5852] hover:text-[#1A1A18]'
-              }`}
+              aria-label="Toggle dark theme"
+              onClick={() => setDarkMode((v) => !v)}
+              className="flex items-center gap-1.5 border border-[#E3DFD6] bg-[#FAF9F6] px-3 py-2 text-xs font-bold text-[#1A1A18] transition hover:border-[#C84B31]"
             >
-              <FileText className="h-3.5 w-3.5" />
-              File Converter
+              {darkMode ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-[#C84B31]" />
+                  Light
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-[#5A5852]" />
+                  Dark
+                </>
+              )}
             </button>
-            <button
-              type="button"
-              onClick={() => setAppMode('wallpaper')}
-              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                appMode === 'wallpaper'
-                  ? 'bg-[#C84B31] text-white shadow-xs'
-                  : 'text-[#5A5852] hover:text-[#1A1A18]'
-              }`}
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              Wallpaper Converter
-            </button>
-          </nav>
+          </div>
         </div>
       </header>
 
@@ -353,7 +392,7 @@ export default function App() {
                   <FolderOpen className="h-4 w-4" />
                   Files & Metadata
                   {documents.length > 0 && (
-                    <span className="rounded-full bg-[#C84B31] px-1.5 py-0.5 text-[10px] text-white">
+                    <span className="rounded-none bg-[#C84B31] px-1.5 py-0.5 text-[10px] text-white">
                       {documents.length}
                     </span>
                   )}

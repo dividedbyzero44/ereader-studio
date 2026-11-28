@@ -6,6 +6,11 @@
     <title>Ereader Studio — PDF & CBZ to EPUB / XTC / XTCH Comic Converter</title>
   </head>
   <body class="bg-[#F6F4EF] text-[#1A1A18] antialiased selection:bg-[#C84B31]/20 selection:text-[#1A1A18]">
+    <script>
+      if (localStorage.getItem('ereader-studio-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

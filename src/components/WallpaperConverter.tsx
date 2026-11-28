@@ -361,7 +361,7 @@ export function WallpaperConverter() {
                       <span className="truncate">{device.name}</span>
                     </span>
                     {isSelected && (
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#C84B31] text-white">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-none bg-[#C84B31] text-white">
                         <Check className="h-2.5 w-2.5" />
                       </span>
                     )}
@@ -1130,7 +1130,7 @@ export function WallpaperConverter() {
                 onClick={() => fileInputRef.current?.click()}
                 className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#CBC5B9] bg-[#FAF9F6] p-8 text-center hover:border-[#C84B31]/70 hover:bg-white"
               >
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#C84B31]/10 text-[#C84B31]">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-none bg-[#C84B31]/10 text-[#C84B31]">
                   <Upload className="h-6 w-6" />
                 </div>
                 <h3 className="text-sm font-bold text-[#1A1A18]">
@@ -1274,7 +1274,7 @@ export function WallpaperConverter() {
                 <div
                   className={
                     settings.showBezel
-                      ? 'rounded-[24px] border-[6px] border-[#262624] bg-[#1A1A18] p-4 shadow-xl'
+                      ? 'rounded-none border-[6px] border-[#262624] bg-[#1A1A18] p-4 shadow-xl'
                       : 'shadow-md'
                   }
                 >
@@ -1332,7 +1332,7 @@ export function WallpaperConverter() {
                             aspectRatio: `${settings.screenWidth} / ${settings.screenHeight}`,
                           }
                     }
-                    className="relative cursor-grab overflow-hidden bg-white select-none active:cursor-grabbing"
+                    className="keep-paper-bg relative cursor-grab overflow-hidden bg-white select-none active:cursor-grabbing"
                   >
                     {previewDataUrl && (
                       <img

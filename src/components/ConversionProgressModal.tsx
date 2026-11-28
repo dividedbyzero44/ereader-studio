@@ -103,9 +103,9 @@ export function ConversionProgressModal({
                 </span>
               </div>
 
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE5]">
+              <div className="h-2.5 w-full overflow-hidden rounded-none bg-[#EFECE5]">
                 <div
-                  className="h-full rounded-full bg-[#C84B31] transition-all duration-150"
+                  className="h-full rounded-none bg-[#C84B31] transition-all duration-150"
                   style={{
                     width: `${isConverting ? progress.overallPercent : 100}%`,
                   }}
@@ -136,7 +136,7 @@ export function ConversionProgressModal({
                 <img
                   src={progress.previewDataUrl}
                   alt="Live conversion frame"
-                  className="pixelated max-h-[300px] rounded border border-[#CBC5B9] bg-white object-contain shadow-sm"
+                  className="pixelated keep-paper-bg max-h-[300px] border border-[#CBC5B9] bg-white object-contain shadow-sm"
                 />
               </div>
             </div>

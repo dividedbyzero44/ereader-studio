@@ -63,7 +63,7 @@ export function FileDropzoneQueue({
             }
           }}
         />
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#C84B31]/10 text-[#C84B31]">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-none bg-[#C84B31]/10 text-[#C84B31]">
           <Upload className="h-6 w-6" />
         </div>
         <h3 className="text-sm font-bold text-[#1A1A18]">

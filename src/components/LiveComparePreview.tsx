@@ -253,7 +253,7 @@ export function LiveComparePreview({
           <div
             className={
               showBezel
-                ? 'rounded-[24px] border-[6px] border-[#262624] bg-[#1A1A18] p-4 shadow-xl'
+                ? 'rounded-none border-[6px] border-[#262624] bg-[#1A1A18] p-4 shadow-xl'
                 : 'shadow-md'
             }
           >
@@ -267,7 +267,7 @@ export function LiveComparePreview({
             )}
 
             <div
-              className="relative overflow-hidden bg-white select-none"
+              className="keep-paper-bg relative overflow-hidden bg-white select-none"
               style={
                 zoomOneToOne
                   ? { width: previewState.width, height: previewState.height }
@@ -301,7 +301,7 @@ export function LiveComparePreview({
                 className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-[#C84B31]"
                 style={{ left: `${sliderPos}%` }}
               >
-                <div className="absolute top-1/2 -left-3.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#C84B31] text-white shadow">
+                <div className="absolute top-1/2 -left-3.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-none border-2 border-white bg-[#C84B31] text-white shadow">
                   <MoveHorizontal className="h-3.5 w-3.5" />
                 </div>
               </div>
